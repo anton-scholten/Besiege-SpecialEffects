@@ -587,14 +587,5 @@ namespace SpecialEffectsMod
             activate.ReadEmulation();
         }
 
-        // Besiege keeps the behaviour alive between runs, so without this a second
-        // run starts with the startup work already marked done.
-        public override void OnSimulateStart()
-        {
-            hasStarted = false;
-            startFrames = 0;
-            wasToggled = false;
-            activate.Reset();
-        }
     }
 }

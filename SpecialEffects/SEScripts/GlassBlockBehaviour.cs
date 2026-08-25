@@ -229,21 +229,11 @@ namespace SpecialEffectsMod
             else VisualController.SetInvisible();
         }
 
-        // Besiege keeps the behaviour alive between runs, so without this a second
-        // run picks up mid-pattern with the startup work already marked done.
         // Besiege's own pass for emulated keys: once per emulation tick, from
         // Machine.FixedUpdate, which is the only place their edges are true.
         public override void KeyEmulationUpdate()
         {
             activate.ReadEmulation();
-        }
-
-        public override void OnSimulateStart()
-        {
-            hasStarted = false;
-            wasActive = true;
-            strobe.Reset();
-            activate.Reset();
         }
     }
 }

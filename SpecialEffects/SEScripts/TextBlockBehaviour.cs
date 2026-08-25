@@ -174,8 +174,6 @@ namespace SpecialEffectsMod
             }
         }
 
-        // Besiege keeps the behaviour alive between runs, so this has to be armed
-        // again or a second run never hides the mesh.
         // Besiege's own pass for emulated keys: once per emulation tick, from
         // Machine.FixedUpdate, which is the only place their edges are true.
         public override void KeyEmulationUpdate()
@@ -183,19 +181,11 @@ namespace SpecialEffectsMod
             activate.ReadEmulation();
         }
 
+        // Not a reset -- a run gets a fresh clone whose fields are already at their
+        // defaults. `shown` has to start from the block's own setting instead.
         public override void OnSimulateStart()
         {
-            hasStarted = false;
-            startFrames = 0;
             shown = startShown.IsActive;
-            activate.Reset();
-        }
-
-        // Whatever the run left it as, the build menu shows the text: there is
-        // nothing to read otherwise.
-        public override void OnSimulateStop()
-        {
-            textObject.SetActive(true);
         }
     }
 }

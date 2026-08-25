@@ -53,22 +53,14 @@ namespace SpecialEffectsMod
         public void Poll()
         {
             Pressed = key.IsPressed || emulatedPress;
-            Released = key.IsReleased || emulatedRelease;
             Held = key.IsHeld || emulatedHold;
-            emulatedPress = false;
-            emulatedRelease = false;
-        }
 
-        // Besiege keeps a behaviour alive between runs, so a latched edge would
-        // otherwise fire on the first frame of the next one.
-        public void Reset()
-        {
+            // IsReleased is the one key property that does not check useMessage
+            // for itself, so a key handed over to a variable still reports the
+            // player letting go of the keycode it used to be bound to.
+            Released = (!key.useMessage && key.IsReleased) || emulatedRelease;
             emulatedPress = false;
             emulatedRelease = false;
-            emulatedHold = false;
-            Pressed = false;
-            Held = false;
-            Released = false;
         }
     }
 }

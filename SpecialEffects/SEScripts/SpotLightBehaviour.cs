@@ -643,8 +643,6 @@ namespace SpecialEffectsMod
                 && sourceLight.enabled);
         }
 
-        // Besiege keeps the behaviour alive between runs, so without this a second
-        // run picks up mid-pattern with the startup work already marked done.
         // Besiege's own pass for emulated keys: once per emulation tick, from
         // Machine.FixedUpdate, which is the only place their edges are true.
         public override void KeyEmulationUpdate()
@@ -652,23 +650,12 @@ namespace SpecialEffectsMod
             activate.ReadEmulation();
         }
 
+        // Not a reset -- a run gets a fresh clone whose fields are already at their
+        // defaults. The animation clock is the exception: it has to be pinned to
+        // the start of the run, or the sweeps take their phase from Time.time.
         public override void OnSimulateStart()
         {
-            hasStarted = false;
-            startFrames = 0;
-            previewing = false;
-            activate.Reset();
-            shafts.enabled = false;
-            sourceLight.enabled = false;
             ResetAnimation();
-        }
-
-        // Nothing calls SimulateUpdateAlways once a run ends, so the beams would
-        // stay as the run left them. BuildingUpdate restarts the preview.
-        public override void OnSimulateStop()
-        {
-            shafts.enabled = false;
-            previewing = false;
         }
     }
 }

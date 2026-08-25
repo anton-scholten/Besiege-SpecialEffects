@@ -6,6 +6,14 @@ just want to use it; nothing here needs repeating there.
 How the C# was recovered from the shipped assembly, and how faithful the result
 is, are in [docs/RECOVERY.md](docs/RECOVERY.md).
 
+**General Besiege modding knowledge does not live here.** It is in
+`../Besiege-Modding-AI-notes`, shared across all of these mods — the loader and its
+blacklist, blocks, keys and automation, the block lifecycle, level editor objects,
+vendoring third-party Unity code, and how to check any of it against the game's own
+assemblies. Read that first; this file is only what is specific to Special Effects.
+What this mod contributed to it: notes 17 and 18, the key-emulation split in 03,
+and the correction to the per-run reset claim in 08.
+
 ## Layout
 
 The folder Besiege loads is `SpecialEffects/`, because that subfolder is the
@@ -383,13 +391,20 @@ list object was handed to `AddMenu`, so a machine with two emitters offered 64
 entries, three offered 96, and the menu index a machine had saved pointed at the
 wrong one. It is an instance field now.
 
-**Nothing was reset between simulation runs.** Besiege keeps the machine, and so
-these behaviours, alive when you stop simulating, and every `hasStarted` was set
-once and never cleared. From the second run on: the Text block never hid its
-mesh, the Glass pane resumed mid-pattern with its visibility latched wherever it
-had stopped, the Spot Light kept the first run's lens style and pattern position,
-and the Particle Emitter ignored every changed setting. All four now override
-`OnSimulateStart`.
+**~~Nothing was reset between simulation runs.~~ Withdrawn — the premise was
+false.** A run is a fresh `Instantiate` of the building machine
+(`Machine.StartSimulation`), destroyed at the end (`DestroySimMachine`), and
+`ModBlockBehaviour.OnSimulateStart` is reached only from
+`ModBlockBehaviourHandler.Start` — which is Unity's `Start`, so it cannot run
+twice on one object anyway. A private field without `[SerializeField]` is not
+copied by `Instantiate`, so every field those resets cleared was already at its
+default. The resets are gone. The Spot Light keeps an `OnSimulateStart` for one
+thing only: pinning its animation clock to the run's start, since the ping-pongs
+would otherwise take their phase from `Time.time`.
+
+Note the self-refuting shape of the original claim, because it is easy to write
+again: if a behaviour survived a run, `Start` would not run again, so neither
+would the reset placed in it.
 
 **The `Text` property is gone.** All four modules carried a public
 `string Text { get; set; }` that nothing read and no block XML set — an artefact

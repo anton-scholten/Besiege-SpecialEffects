@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+**Removed**
+
+- The per-run reset code in all four blocks. A simulation runs on a clone that is
+  built fresh each time and destroyed at the end, and `OnSimulateStart` is that
+  clone's `Start`, so a behaviour never survives a run to need resetting. Only the
+  Spot Light keeps an `OnSimulateStart`, and only to pin its animation clock to the
+  start of the run — the sweeps would otherwise take their phase from `Time.time`.
+  The 0.4.0 entry claiming this fixed a bug is withdrawn below.
+
 **Added**
 
 - The **Text block** takes a key. **Activate** shows or hides the text, **Toggle**
@@ -155,11 +164,13 @@ with that version load and behave as they did, apart from the fixes.
 - The Particle Emitter's texture list was shared between blocks. A machine with
   two emitters offered every texture twice, three offered them three times, and
   the texture a machine had saved was no longer the one it got back.
-- Nothing was reset between simulation runs. From the second run on, the Text
-  block never hid its own mesh, the Glass pane picked up mid-pattern with its
-  visibility stuck wherever the previous run left it, the Spot Light kept the
-  first run's lens style and strobe position, and the Particle Emitter ignored
-  every setting changed since.
+- ~~Nothing was reset between simulation runs.~~ **Withdrawn.** The
+  `OnSimulateStart` resets added for this were dead code and the bugs they were
+  said to fix could not have happened: a run is a fresh `Instantiate` of the
+  building machine, `ModBlockBehaviour.OnSimulateStart` is reached only from
+  `ModBlockBehaviourHandler.Start`, and a private field without `[SerializeField]`
+  is not copied by `Instantiate` — so every one of those fields was already at its
+  default. The resets have been removed; see the Unreleased section.
 - The Particle Emitter's Heatwave drew drifting grey triangles instead of heat
   haze. It borrowed an opaque stained-glass material off the bomb's explosion,
   which fills a particle's quad with flat colour rather than bending what is
