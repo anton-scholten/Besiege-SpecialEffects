@@ -24,6 +24,15 @@ namespace SpecialEffectsMod
             CustomModules.AddBlockModule<GlassBlock, GlassBlockBehaviour>("GlassBlock", false);
             CustomModules.AddBlockModule<TextBlock, TextBlockBehaviour>("TextBlock", false);
 
+            // The panels are a soft dependency on UI Factory: they check for it
+            // themselves and stay out of the way when it is absent.
+            GameObject panels = new GameObject("SpecialEffectsPanels");
+            Object.DontDestroyOnLoad(panels);
+            panels.AddComponent<SpotLightPanel>();
+            panels.AddComponent<GlassBlockPanel>();
+            panels.AddComponent<ParticleEmitterPanel>();
+            panels.AddComponent<TextBlockPanel>();
+
             ModConsole.RegisterCommand("Night", NightModeHandler,
                 "Night + true (Night) or false (Day)");
             ModConsole.RegisterCommand("Custom", CustomHandler,

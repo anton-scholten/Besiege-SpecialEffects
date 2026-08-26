@@ -52,6 +52,7 @@ namespace SpecialEffectsMod
         private MSlider range;
         private MToggle toggleMode;
         private MToggle timeDependentEffects;
+        private MToggle sync;
 
         private IDictionary<string, LightType> lightModesDict = new Dictionary<string, LightType>();
         private IDictionary<string, LightRenderMode> illuminationTypeDict = new Dictionary<string, LightRenderMode>();
@@ -77,7 +78,6 @@ namespace SpecialEffectsMod
         private MToggle patternToggle;
         private MText patternSequence;
         private MSlider patternSpeed;
-        private MToggle patternNumbers;
         private MToggle patternAffectsBrightness;
         private MToggle patternAffectsConeAngle;
         private MToggle patternAffectsColor;
@@ -136,47 +136,46 @@ namespace SpecialEffectsMod
 
             CreateLens();
 
-            brightnessDefault = AddSlider("Value", "BrightnessNormalKey", 3f, 0f, 10f);
-            brightnessSpeed = AddSlider("Speed", "BrightnessSpeedKey", 1f, 0f, 5f);
-            brightnessMin = AddSlider("Min", "BrightnessMinKey", 2f, 0f, 10f);
-            brightnessMax = AddSlider("Max", "BrightnessMaxKey", 6f, 0f, 10f);
-            brightnessToggle = AddToggle("Auto Brightness", "BrightnessModeKey", false);
+            brightnessDefault = AddSliderUnclamped("Brightness", "BrightnessNormalKey", 3f, 0f, 10f);
+            brightnessSpeed = AddSliderUnclamped("Speed", "BrightnessSpeedKey", 1f, 0f, 5f);
+            brightnessMin = AddSliderUnclamped("Min", "BrightnessMinKey", 2f, 0f, 10f);
+            brightnessMax = AddSliderUnclamped("Max", "BrightnessMaxKey", 6f, 0f, 10f);
+            brightnessToggle = AddToggle("Auto", "BrightnessModeKey", false);
 
-            coneAngleDefault = AddSlider("Angle", "ConeAngleNormalKey", 65f, 0f, 180f);
-            coneAngleSpeed = AddSlider("Speed", "ConeAngleSpeedKey", 0.25f, 0f, 5f);
+            coneAngleDefault = AddSlider("Cone Angle", "ConeAngleNormalKey", 65f, 0f, 180f);
+            coneAngleSpeed = AddSliderUnclamped("Speed", "ConeAngleSpeedKey", 0.25f, 0f, 5f);
             coneAngleMin = AddSlider("Min", "ConeAngleMinKey", 25f, 0f, 180f);
             coneAngleMax = AddSlider("Max", "ConeAngleMaxKey", 95f, 0f, 180f);
-            coneAngleToggle = AddToggle("Auto Cone Angle", "ConeAngleModeKey", false);
+            coneAngleToggle = AddToggle("Auto", "ConeAngleModeKey", false);
 
             colorDefault = AddColourSlider("Color", "ColorKey", Color.cyan, false);
-            colorSpeed = AddSlider("Speed", "ColorSpeedKey", 0.25f, 0f, 5f);
+            colorSpeed = AddSliderUnclamped("Speed", "ColorSpeedKey", 0.25f, 0f, 5f);
             colorMin = AddColourSlider("Min", "ColorMinKey", Color.green, false);
             colorMax = AddColourSlider("Max", "ColorMaxKey", Color.magenta, false);
-            colorToggle = AddToggle("Auto Color", "ColorModeKey", false);
+            colorToggle = AddToggle("Auto", "ColorModeKey", false);
 
             // The mapper orders each kind of control by when it was added, so
             // Activate goes in before the toggles it reveals -- otherwise they
             // appear above it and push it down the panel when it is switched on.
             patternToggle = AddToggle("Activate", "PatternModeKey", false);
             patternSequence = AddText("Sequence", "SequenceKey", "-123--4-9");
-            patternSpeed = AddSlider("Interval", "PatternSpeedKey", 0.25f, 0f, 5f);
-            patternNumbers = AddToggle("Numbers \n affect", "PatternNumbersModeKey", false);
+            patternSpeed = AddSliderUnclamped("Interval", "PatternSpeedKey", 0.25f, 0f, 5f);
             patternAffectsBrightness = AddToggle("Brightness", "PatternAffectsBrightnessKey", true);
             patternAffectsConeAngle = AddToggle("Cone Angle", "PatternAffectsConeAnglesKey", false);
             patternAffectsColor = AddToggle("Color", "PatternAffectsColorKey", false);
 
             // Same rule as the strobe page: the switch goes in before what it
             // reveals, or it slides down the panel when turned on.
-            shaftsToggle = AddToggle("Activate", "ShaftsModeKey", false);
+            shaftsToggle = AddToggle("Activate", "ShaftsModeKey", true);
             shaftShadows = AddToggle("Moving Shadows", "ShaftShadowsKey", true);
             stopPreview = AddToggle("Stop Preview", "ShaftStopPreviewKey", false);
-            shaftBrightness = AddSlider("Brightness", "ShaftBrightnessKey", 3f, 0f, 20f);
-            shaftFade = AddSlider("Fade", "ShaftFadeKey", 0.5f, 0f, 20f);
+            shaftBrightness = AddSliderUnclamped("Brightness", "ShaftBrightnessKey", 3f, 0f, 20f);
+            shaftFade = AddSliderUnclamped("Fade", "ShaftFadeKey", 0.5f, 0f, 20f);
             shaftStart = AddSlider("Start", "ShaftStartKey", 0f, 0f, 1f);
             shaftEnd = AddSlider("End", "ShaftEndKey", 1f, 0f, 1f);
-            shaftVolumeX = AddSlider("Volume X", "ShaftVolumeXKey", 10f, 0f, 200f);
-            shaftVolumeY = AddSlider("Volume Y", "ShaftVolumeYKey", 10f, 0f, 200f);
-            shaftVolumeZ = AddSlider("Volume Z", "ShaftVolumeZKey", 20f, 0f, 200f);
+            shaftVolumeX = AddSliderUnclamped("Volume X", "ShaftVolumeXKey", 10f, 0f, 200f);
+            shaftVolumeY = AddSliderUnclamped("Volume Y", "ShaftVolumeYKey", 10f, 0f, 200f);
+            shaftVolumeZ = AddSliderUnclamped("Volume Z", "ShaftVolumeZKey", 20f, 0f, 200f);
 
             lightModesDict.Add("Spot", LightType.Spot);
             lightModesDict.Add("Directional", LightType.Directional);
@@ -189,9 +188,10 @@ namespace SpecialEffectsMod
             illuminationType = AddMenu("IlluminationTypeKey", 0, illuminationTypeDict.Keys.ToList(), true);
 
             activate = new KeyReader(AddKey("Activate", "Activate", KeyCode.P));
-            range = AddSlider("Range", "Range", 30f, 0f, 1000f);
+            range = AddSliderUnclamped("Range", "Range", 30f, 0f, 1000f);
             toggleMode = AddToggle("Toggle", "ToggleKey", false);
             timeDependentEffects = AddToggle("TimeScale", "TimeDependentEffectsKey", true);
+            sync = AddToggle("Sync", "SyncKey", true);
 
             lightOptionsMenu = AddMenu("LightOptionsKey", 0,
                 new List<string> { "General", "Brightness", "Cone Angle", "Color", "Strobe", "Shafts" }, false);
@@ -275,7 +275,7 @@ namespace SpecialEffectsMod
         private void ShowGeneralControls(bool state)
         {
             Controls.Show(state, activate.Mapper, lightTypes, range, toggleMode,
-                illuminationType, timeDependentEffects, textureMenu);
+                illuminationType, timeDependentEffects, sync, textureMenu);
         }
 
         private void ShowBrightnessControls(bool isActive)
@@ -295,7 +295,7 @@ namespace SpecialEffectsMod
 
         private void ShowPatternControls(bool isActive)
         {
-            Controls.Show(isActive, patternSequence, patternSpeed, patternNumbers,
+            Controls.Show(isActive, patternSequence, patternSpeed,
                 patternAffectsBrightness, patternAffectsConeAngle, patternAffectsColor);
         }
 
@@ -417,7 +417,7 @@ namespace SpecialEffectsMod
             if (!previewing)
             {
                 previewing = true;
-                ResetAnimation();
+                ResetPreview();
             }
 
             sourceLight.enabled = IsLit();
@@ -462,7 +462,7 @@ namespace SpecialEffectsMod
 
             if (colorToggle.IsActive)
                 currentColor = Color.Lerp(colorMin.Value, colorMax.Value,
-                    Mathf.PingPong(localTimeEffects * colorSpeed.Value, 1f));
+                    Mathf.PingPong(localTimeEffects * colorSpeed.Value + Phase, 1f));
             else if (live) currentColor = colorDefault.Value;
 
             if (brightnessToggle.IsActive || live) sourceLight.intensity = currentBrightness;
@@ -481,6 +481,34 @@ namespace SpecialEffectsMod
             effectsStartedUnscaled = Time.unscaledTime;
             localTimeEffects = 0f;
             localTimePattern = 1f;
+            phase = UnityEngine.Random.Range(0f, 2f);
+        }
+
+        // The build menu's clock, shared by every lamp on the machine.
+        //
+        // A run gives all of them the same origin for free -- the clones are made
+        // together -- but a preview starts when a block is placed, so two lamps
+        // built a minute apart were a minute out of step however Sync was set. They
+        // take this instead, which is pinned the first time any of them previews.
+        private static float previewStarted;
+        private static float previewStartedUnscaled;
+        private static bool previewPinned;
+
+        private void ResetPreview()
+        {
+            if (!previewPinned)
+            {
+                previewPinned = true;
+                previewStarted = Time.time;
+                previewStartedUnscaled = Time.unscaledTime;
+            }
+
+            strobe.Reset();
+            effectsStarted = previewStarted;
+            effectsStartedUnscaled = previewStartedUnscaled;
+            localTimeEffects = 0f;
+            localTimePattern = 1f;
+            phase = UnityEngine.Random.Range(0f, 2f);
         }
 
         // Visible beams through the air. LightShafts reads the light's own
@@ -520,14 +548,19 @@ namespace SpecialEffectsMod
                     ShapeLens(LensNormal);
                     sourceLight.shadowStrength = 0f;
                     break;
+                // Only the drawing changes. These three used to make the block
+                // weightless and stop it colliding, which is right for a piece of
+                // decoration on the end of a machine and wrong for a lamp with
+                // anything built onto it: a zero-mass body in a joint chain will
+                // not hold, so the block came off the moment a run started.
                 case LensHidden:
-                    MakeWeightless();
+                    Rigidbody.detectCollisions = true;
                     VisualController.SetInvisible();
                     lightLens.SetActive(false);
                     sourceLight.shadowStrength = 1f;
                     break;
                 default:
-                    MakeWeightless();
+                    Rigidbody.detectCollisions = true;
                     VisualController.SetInvisible();
                     ShapeLens(textureMenu.Value);
                     sourceLight.shadowStrength = 1f;
@@ -561,21 +594,28 @@ namespace SpecialEffectsMod
             joint.breakTorque = JointBreakForce;
         }
 
-        private void MakeWeightless()
-        {
-            Rigidbody.detectCollisions = false;
-            Rigidbody.mass = 0f;
-        }
-
         private bool IsLit()
         {
             return brightnessDefault.Value > 0f || brightnessToggle.IsActive || patternToggle.IsActive;
         }
 
+        // Where in its sweep this lamp is. `phase` is nothing while Sync is on, so
+        // every lamp set the same way moves together; with it off each one is given
+        // a place of its own to start from.
+        //
+        // The offset is in the ping-pong's own units, which run 0 to 2 for a whole
+        // cycle, so it is a fraction of the sweep whatever the speed is set to --
+        // an offset in seconds would mean something different for each of the three.
         private float PingPong(float min, float max, float speed)
         {
-            return Mathf.Lerp(min, max, Mathf.PingPong(localTimeEffects * speed, 1f));
+            return Mathf.Lerp(min, max, Mathf.PingPong(localTimeEffects * speed + Phase, 1f));
         }
+
+        // Rolled at every reset and used only while Sync is off, so the switch
+        // takes effect the moment it is flipped rather than at the next run.
+        private float phase;
+
+        private float Phase { get { return sync.IsActive ? 0f : phase; } }
 
         // A step's values are read once, when the strobe rolls onto them.
         private void StepPattern()
@@ -606,8 +646,8 @@ namespace SpecialEffectsMod
         }
 
         // One character: '-' is a gap, as near off as the lamp gets without going
-        // out; a digit is a brightness, cone angle and hue, but only with "Numbers
-        // affect" on; anything else holds.
+        // out; `1`-`9` and `a`-`z` are a brightness, a cone angle and a hue, the
+        // letters being the finer scale of the two; anything else holds.
         private void ReadSequenceStep(char c, out float intensity, out float angle, out Color color)
         {
             if (c == '-')
@@ -618,19 +658,23 @@ namespace SpecialEffectsMod
                 return;
             }
 
-            if (char.IsDigit(c) && patternNumbers.IsActive)
+            float level = Strobe.Level(c);
+            if (level < 0f)
             {
-                int digit = (int)char.GetNumericValue(c);
-                intensity = digit;
-                angle = digit * 20;
-                color = Color.HSVToRGB(digit * 0.1f, 1f, 1f);
+                intensity = currentBrightness;
+                angle = currentConeAngle;
+                color = currentColor;
                 return;
             }
 
-            intensity = currentBrightness;
-            angle = currentConeAngle;
-            color = currentColor;
+            intensity = level * MaxStepBrightness;
+            angle = level * MaxStepAngle;
+            color = Color.HSVToRGB(Mathf.Repeat(level, 1f), 1f, 1f);
         }
+
+        // What the top of the scale means. Both are what a `9` used to give.
+        private const float MaxStepBrightness = 9f;
+        private const float MaxStepAngle = 180f;
 
         // The lens tracks whatever the light ended up at, and is hidden outright
         // when the lamp is off or too dark to be worth drawing.

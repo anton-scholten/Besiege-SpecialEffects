@@ -20,14 +20,13 @@ namespace SpecialEffectsMod
         private MSlider transparency;
         private MColourSlider colorSlider;
         private MToggle toggleable;
-        private MToggle startState;
+        private MToggle startShown;
         private MToggle disableCollider;
 
         private MToggle patternToggle;
         private MText patternSequence;
         private MSlider patternSpeed;
         private MToggle timeDependentEffects;
-        private MToggle patternNumbers;
         private MToggle patternAffectsTransparency;
         private MToggle patternAffectsColor;
 
@@ -48,6 +47,18 @@ namespace SpecialEffectsMod
             get { return VisualController.Block.MeshRenderer.material; }
         }
 
+        // Which shader is on it now. Assigning one re-resolves the material, so it
+        // is worth not doing sixty times a second for a value that rarely changes.
+        private Shader appliedShader;
+
+        private void ApplyShader()
+        {
+            Shader wanted = shaderDict[shaderMenu.Selection];
+            if (appliedShader == wanted) return;
+            appliedShader = wanted;
+            BlockMaterial.shader = wanted;
+        }
+
         public override void SafeAwake()
         {
             Skins.Hide(BlockBehaviour);
@@ -63,18 +74,17 @@ namespace SpecialEffectsMod
             shapeMenu = AddMenu("ShapeKey", 0, meshDict.Keys.ToList(), false);
 
             activate = new KeyReader(AddKey("Activate", "Activate", KeyCode.L));
-            transparency = AddSliderUnclamped("Transparency", "Transparency", 0.5f, 0f, 1f);
+            transparency = AddSliderUnclamped("Opacity", "Transparency", 0.5f, 0f, 1f);
             colorSlider = AddColourSlider("Color", "ColorKey", Color.magenta, false);
             toggleable = AddToggle("Toggle", "ToggleKey", true);
-            startState = AddToggle("Inverse state", "StartStateKey", false);
+            startShown = AddToggle("Start shown", "StartShownKey", true);
             disableCollider = AddToggle("Collider", "ColliderKey", false);
 
             patternToggle = AddToggle("Pattern", "PatternModeKey", false);
             patternSequence = AddText("Sequence", "SequenceKey", "-123--4-9");
-            patternSpeed = AddSlider("Interval", "PatternSpeedKey", 0.25f, 0f, 5f);
+            patternSpeed = AddSliderUnclamped("Interval", "PatternSpeedKey", 0.25f, 0f, 5f);
             timeDependentEffects = AddToggle("TimeScale", "TimeDependentEffectsKey", true);
-            patternNumbers = AddToggle("Numbers \n affect", "PatternNumbersModeKey", false);
-            patternAffectsTransparency = AddToggle("Transparency", "PatternAffectsTransparencyKey", true);
+            patternAffectsTransparency = AddToggle("Opacity", "PatternAffectsTransparencyKey", true);
             patternAffectsColor = AddToggle("Color", "PatternAffectsColorKey", false);
 
             patternToggle.Toggled += ShowPatternControls;
@@ -85,7 +95,7 @@ namespace SpecialEffectsMod
         private void ShowPatternControls(bool isActive)
         {
             Controls.Show(isActive, patternSequence, patternSpeed, timeDependentEffects,
-                patternNumbers, patternAffectsTransparency, patternAffectsColor);
+                patternAffectsTransparency, patternAffectsColor);
         }
 
         private void ShapeChanged(int value)
@@ -93,13 +103,30 @@ namespace SpecialEffectsMod
             VisualController.MeshFilter.mesh = meshDict[shapeMenu.Selection];
         }
 
+        // Shown in the build menu as it will run, pattern and all, so a sequence
+        // can be judged without starting a run. The sliders are re-read every frame
+        // here -- moving one shows immediately -- and the pattern is laid over
+        // whatever they say, exactly as it is during a run.
         public override void BuildingUpdate()
         {
+            ApplyShader();
+
             Color col = colorSlider.Value;
-            Color tinted = new Color(col.r, col.g, col.b, transparency.Value);
-            BlockMaterial.shader = shaderDict[shaderMenu.Selection];
-            BlockMaterial.SetColor("_Color", tinted);
-            BlockMaterial.SetColor("_TintColor", tinted);
+            currentColor = new Color(col.r, col.g, col.b, transparency.Value);
+
+            if (patternToggle.IsActive)
+            {
+                sequence = patternSequence.Value;
+                localTimePattern = timeDependentEffects.IsActive ? Time.timeScale : 1f;
+                StepPattern();
+            }
+            else
+            {
+                strobe.Reset();
+            }
+
+            BlockMaterial.SetColor("_Color", currentColor);
+            BlockMaterial.SetColor("_TintColor", currentColor);
         }
 
         public override void SimulateUpdateAlways()
@@ -124,13 +151,18 @@ namespace SpecialEffectsMod
         private void Begin()
         {
             hasStarted = true;
-            BlockMaterial.shader = shaderDict[shaderMenu.Selection];
+            ApplyShader();
+
+            // A run starts where the pattern starts, not wherever the preview had
+            // got to.
+            strobe.Reset();
+            shown = true;
             sequence = patternSequence.Value;
 
             Color col = colorSlider.Value;
             currentColor = new Color(col.r, col.g, col.b, transparency.Value);
 
-            if (startState.IsActive)
+            if (Inverse)
             {
                 VisualController.SetInvisible();
                 wasActive = false;
@@ -153,6 +185,12 @@ namespace SpecialEffectsMod
             if (!strobe.Step(sequence, patternSpeed.Value * 100f / localTimePattern,
                     out restart, out blend)) return;
 
+            if (Blinking)
+            {
+                BlinkPane();
+                return;
+            }
+
             if (restart)
             {
                 stepFrom = ReadSequenceColor(strobe.From);
@@ -162,8 +200,10 @@ namespace SpecialEffectsMod
             ApplyPatternColor(Color.Lerp(stepFrom, stepTo, blend));
         }
 
-        // Two separate toggles, so a pattern can blink the opacity while the colour
-        // slider still rules the hue, or the other way round.
+        // Two separate toggles, so a pattern can blink the solidity while the
+        // colour slider still rules the hue, or the other way round. With neither
+        // ticked the pattern has nothing to write, so it blinks the pane itself
+        // instead -- see BlinkPane.
         private void ApplyPatternColor(Color col)
         {
             if (patternAffectsTransparency.IsActive) currentColor.a = col.a;
@@ -175,21 +215,54 @@ namespace SpecialEffectsMod
             }
         }
 
-        // One character: '-' is a gap; a digit is a hue and an opacity, but only
-        // with "Numbers affect" on; anything else is the block's own colour.
+        private bool Blinking
+        {
+            get { return !patternAffectsTransparency.IsActive && !patternAffectsColor.IsActive; }
+        }
+
+        // With neither Transparency nor Color ticked, a step is simply on or off:
+        // a gap hides the pane and anything else shows it, and Start shown swaps
+        // the two. Kept rather than assigned every frame -- the visual controller
+        // does real work, and a pattern only changes on a step boundary.
+        private bool shown = true;
+
+        private void BlinkPane()
+        {
+            bool lit = strobe.From != '-';
+            if (Inverse) lit = !lit;
+            if (shown == lit) return;
+            shown = lit;
+            SetVisible(lit);
+        }
+
+        // One character: '-' is a gap; `1`-`9` and `a`-`z` are each a hue and a
+        // solidity; anything else is the block's own colour.
         private Color ReadSequenceColor(char c)
         {
             if (c == '-') return new Color(0f, 0f, 0f, 0f);
 
-            if (char.IsDigit(c) && patternNumbers.IsActive)
+            float level = Strobe.Level(c);
+            if (level < 0f)
             {
-                float digit = (float)char.GetNumericValue(c);
-                Color hue = Color.HSVToRGB((int)digit * 0.1f, 1f, 1f);
-                return new Color(hue.r, hue.g, hue.b, digit / 10f);
+                Color own = colorSlider.Value;
+                return new Color(own.r, own.g, own.b, transparency.Value);
             }
 
-            Color col = colorSlider.Value;
-            return new Color(col.r, col.g, col.b, transparency.Value);
+            Color hue = Color.HSVToRGB(Mathf.Repeat(level, 1f), 1f, 1f);
+            return new Color(hue.r, hue.g, hue.b, Solidity(level));
+        }
+
+        // How solid a step makes the pane: the bottom of the scale nearly clear,
+        // the top as solid as the block's own Transparency slider.
+        //
+        // A straight digit/10 did not read that way. The particle shaders these
+        // panes use double the tint's alpha, so anything past 0.5 is already solid
+        // and the top half of the scale did nothing -- 2 and 3 looked opaque.
+        // Measuring against the slider instead puts "solid" wherever the player
+        // has already decided it is.
+        private float Solidity(float level)
+        {
+            return level * transparency.Value;
         }
 
         private void ToggleVisibility()
@@ -201,7 +274,7 @@ namespace SpecialEffectsMod
             }
             else
             {
-                SetVisible(!startState.IsActive);
+                SetVisible(!Inverse);
             }
         }
 
@@ -215,13 +288,17 @@ namespace SpecialEffectsMod
             }
             else if (!held)
             {
-                SetVisible(startState.IsActive);
+                SetVisible(Inverse);
             }
             else if (patternToggle.IsActive)
             {
-                SetVisible(!startState.IsActive);
+                SetVisible(!Inverse);
             }
         }
+
+        // The pane's own switches read more naturally as "start shown", but every
+        // one of them was written against its opposite.
+        private bool Inverse { get { return !startShown.IsActive; } }
 
         private void SetVisible(bool visible)
         {

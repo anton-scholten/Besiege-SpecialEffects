@@ -30,9 +30,9 @@ Most settings are read when the simulation starts, so a slider moved mid-run
 takes effect on the next run. The exceptions are the ones that could not work
 that way: the strobes, the auto sliders, and the emitter's random modes.
 
-The Spot Light is lit in the build menu, so its colour, strobe, sweeps and shafts
-can be judged before starting a run. Starting one resets all of it, so a run is
-unaffected by whatever the preview was doing.
+The Spot Light and the Glass block both run in the build menu, so their colour,
+strobe or pattern, sweeps and shafts can be judged before starting a run. Starting
+one resets all of it, so a run is unaffected by whatever the preview was doing.
 
 ## Spot Light
 
@@ -48,30 +48,41 @@ between six pages of settings.
 | Range | How far the light reaches |
 | Spot / Directional / Point | Light type |
 | Pixel / Vertex / Auto | Illumination quality |
-| Normal / Hidden / Sphere / Box | The lens. `Hidden` makes the block itself see-through, the other two swap the flat lens for a glowing shape |
+| Normal / Hidden / Sphere / Box | The lens. `Hidden` makes the block itself see-through, the other two swap the flat lens for a glowing shape. All four stay solid and keep their attachment points |
 | TimeScale | Whether the animated settings follow the game's time scale |
+| Sync | On, every lamp set the same way sweeps together, in the build menu as well as in a run. Off, each one starts somewhere of its own in the sweep |
 
 **Brightness**, **Cone Angle** and **Color** are a page each, and all three work
-the same way: one value, plus an **Auto** switch that swaps it for a min, a max
-and a speed, and sweeps between them.
+the same way: one value, plus an **Auto** switch that *swaps* it for a min, a max
+and a speed, and sweeps between them. Swaps, not adds — the fixed value does
+nothing while Auto is on. In the panel the switch sits between the name and the
+control, and flipping it exchanges the one for the other in place.
 
-**Strobe** blinks the lamp to a pattern you type. `-` is a gap, a digit is a
-brightness — and a cone angle, and a hue — and anything else holds what is
-already set. **Interval** is the time per character, and three toggles pick which
-of brightness, cone angle and colour the pattern is allowed to drive.
+**Strobe** blinks the lamp to a pattern you type. `-` is a gap; `1`–`9` and
+`a`–`z` are both a scale from the bottom of the range to the top — brightness up
+to `9`, cone angle up to 180°, hue around the wheel — and any other character
+holds whatever is already set. Twenty-six letters make a finer sweep than nine
+digits, so `abcdefg` swells where `123` jumps. **Interval** is the time per
+character, and the three toggles at the bottom pick which of brightness, cone
+angle and colour the pattern may drive; anything not ticked keeps what its own
+slider says.
 
 **Shafts** makes the beam itself visible in the air, shadowed by whatever stands
 in it.
 
 | Shafts | What it does |
 | --- | --- |
-| Activate | Draws the beam. A point light gets nothing — there is no beam to draw |
+| Activate | Draws the beam, on by default. A point light gets nothing — there is no beam to draw, and the section is not shown |
 | Moving Shadows | How often the shadows in the beam are worked out — below |
 | Stop Preview | Hides the beam in the build menu only. Off by default, so you can see it while building |
 | Brightness | How strong the beam looks |
 | Fade | How fast it thins along its length. `0` is as even as the light itself |
 | Start / End | Where along the cone it is drawn, `0` to `1`. Start at `0` reaches the lamp |
 | Volume X / Y / Z | The box a **directional** light fills, in place of Start and End |
+
+Start/End belong to a spot light and the volume to a directional one, and a point
+light has no beam at all. The panel shows only the pair that applies, closes up
+over the other, and drops the whole **Shafts** section for a point light.
 
 **Moving Shadows** on redoes the shadows in the beam every frame, so a machine
 driving through it cuts a moving shadow. Off, they are worked out once and kept:
@@ -95,11 +106,22 @@ A coloured, translucent pane — or a sphere, a poly sphere, or a torus.
 | Alpha Blend / Additive / Overlay | Which shader. Additive glows |
 | Activate | Key that switches it. Default `L` |
 | Toggle | Off: hold the key. On: press once on, press again off |
-| Inverse state | Starts hidden and the key shows it, rather than the other way round |
-| Transparency | `0` is invisible, and at `0` the block stops updating entirely |
+| Start shown | Whether the pane is there when the run starts |
+| Opacity | `0` is invisible, and at `0` the block stops updating entirely |
 | Color | Colour of the glass |
 | Collider | Off makes it decoration: no collisions, no mass |
-| Pattern | The same strobe the Spot Light has, driving transparency and colour |
+| Pattern | A sequence, as the Spot Light's strobe is — below |
+
+**Pattern** walks a string of characters, one every **Interval** seconds. What a
+character does depends on the two switches beside it:
+
+- With **neither Transparency nor Color** ticked it simply blinks the pane: `-`
+  hides it, anything else shows it, and **Inverse state** swaps the two.
+- With either ticked, `-` is a gap and `1`–`9` or `a`–`z` set a hue and a
+  solidity — the bottom of the scale nearly clear, the top as solid as the
+  **Transparency** slider says. Any other character holds what is already set.
+
+The same scale is what the Spot Light's strobe reads.
 
 ![The torus, and the glass block's settings](Previous_stuff/Pics/Glass_options.jpg)
 
@@ -115,7 +137,7 @@ mapper. Seven pages, picked with the menu at the top.
 | Activate | Key that emits. Default `K` |
 | Toggle | Off: hold the key. On: press once on, press again off |
 | Loop | Keep emitting, or emit one burst |
-| Speed / Lifetime / Gravity | How the particles are thrown and how long they last |
+| Speed / Lifetime | How hard the particles are thrown and how long they last |
 | Max Particles | Ceiling on how many exist at once |
 | Playback speed | Speeds up or slows down the whole system |
 | World / Local | Whether particles are left behind or carried with the block |
@@ -125,19 +147,33 @@ mapper. Seven pages, picked with the menu at the top.
 | Page | What it does |
 | --- | --- |
 | Emission | Rate, and the shape and angle particles are thrown into |
-| Dampen | Slows particles down and caps their speed |
-| Color | Start and end colour and opacity, and **Heatwave** — below |
-| Size | Start and end size |
-| Rotation | Starting spin, and how it changes |
-| Collision | Whether particles bounce off the world, and how hard |
+| Dampen | Drag above a speed limit — below |
+| Color | Colour and opacity, and where they go as a particle ages |
+| Size | Size, and where it goes as a particle ages |
+| Rotation | Start and end angle, and how it gets from one to the other |
+| Collision | Whether particles bounce off the world, and how hard. **Friction** is how much speed a bounce costs |
 
-**Color**, **Size** and **Rotation** each have a **Changes** switch, and when it
-is on a menu picks what drives the change: over the particle's **Lifetime**, by
-its **Speed**, or **Random** per particle.
+**Color**, **Opacity**, **Size** and **Rotation** each have a **Changes** switch.
+Off, the setting is one value. On, it becomes a start and an end, and a row opens
+underneath with the menu that picks what drives the change — over the particle's
+**Lifetime**, by its **Speed**, or **Random** per particle — and the two ends of
+the window that mode reads against.
+
+**Initial** and **Final** are that window, in speed, and putting Final below
+Initial runs the change the other way round rather than doing nothing.
+
+The opacity is the colour's own alpha, so the two share one switch and one mode:
+the opacity row sits under the colour's and follows it.
+
+**Drag** pulls back any particle going faster than **Speed Limit**, by that
+fraction of the excess, every frame. `0` leaves them alone; a negative value
+pushes them further instead, so they run away above the limit rather than
+settling at it. **Speed Limit** is the speed they settle towards — at `0`, its
+default, everything with drag on it comes to a stop.
 
 **Heatwave** adds a heat haze that bends whatever is behind the particles, drawn
-with the game's own distortion shader over a ripple pattern generated in code.
-**Heatwave Strength** is how hard it bends.
+with the game's own distortion shader over a ripple pattern generated in code. The
+slider is how hard it bends, and `0` — its default — turns it off.
 
 ![The emitter's colour settings](Previous_stuff/Pics/ParticleEmitter_color.jpg)
 ![Particles thrown into a wide cone over a mountain](Previous_stuff/Pics/Survey.png)
@@ -158,13 +194,36 @@ Writes a line of text in the world, using the fonts in the mod's asset bundle.
 | Start Shown | Whether the text is there when the run starts |
 | Text | What it says |
 | Size | How big |
-| Color / Opacity | Colour of the text |
+| Color / Opacity | Colour of the text, and how solid it is |
 | Letter Spacing | Tighter or looser, `-1` to `1` |
 | Collider | Off makes it decoration: no collisions, no mass |
+| Pattern | The Glass block's pattern, driving the text's transparency and colour — or blinking the text itself when neither is ticked |
 
 The text is depth-tested, so a block in front of it hides it. The block's own mesh
 hides itself once you start simulating, so only the text is left — and the key only
 hides the text for the run, never in the build menu.
+
+## Panels
+
+With [UI Factory 3](https://steamcommunity.com/sharedfiles/filedetails/?id=2913469777)
+installed, each block's settings are drawn in a panel docked under the block
+mapper, as one scrolling list rather than pages. Without UI Factory the mapper
+works exactly as described above — nothing else changes, and the mod does not need
+it to load.
+
+The **Activate** key stays in the mapper either way: binding a key needs Besiege's
+own key capture.
+
+In the panel every slider has a box on its right: drag it sideways or type a
+number in. A colour's box shows the colour beside its value, and an opacity's
+shows the shade it amounts to. Where a value past the end of the track is meaningful — the text
+size, the light's brightness and range, the shafts, any speed — the box takes
+one. A menu is `< choice >`: the arrows step, the name opens the whole list.
+
+The panel takes the room under the mapper and no more, so the Spot Light's and
+the emitter's long lists scroll. The wheel scrolls whatever is under the
+pointer — the panel, or an open menu — and does not move the camera while it
+does.
 
 ## Variables
 

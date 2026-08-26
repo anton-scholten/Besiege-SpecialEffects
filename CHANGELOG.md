@@ -13,6 +13,84 @@
 
 **Fixed**
 
+- **A toggle's caption stole its neighbour's clicks.** UI Factory's toggle carries
+  a caption a fixed 160 wide, as its last child, so on a row of three the right-hand
+  end of each one was covered by the next one's caption and clicked it instead. The
+  caption is pinned to its own toggle now, and made deaf -- the background behind
+  it is what a toggle is clicked on.
+- **The Spot Light came off the machine whenever its lens was not Normal.**
+  `Hidden`, `Sphere` and `Box` each made the block weightless and stopped it
+  colliding at the start of a run — right for a piece of decoration on the end of
+  a machine, wrong for a lamp with anything built onto it, since a zero-mass body
+  in a joint chain will not hold. Only the drawing changes now.
+- **The Particle Emitter's rotation never changed**, whichever mode the menu was
+  set to. Both rotation modules were switched on and neither was ever given a
+  curve, so they turned the particle by their default of nothing. The section's
+  two sliders are the spin now, in degrees a second.
+- **A click that wandered a pixel was read as a drag**, so the field never took
+  focus: the caret came and went, and the value was nudged by whatever that pixel
+  was worth. Press and release now have to be more than four pixels apart before
+  it counts as a drag.
+- **Double-clicking a box that already had focus did not select it.** The selection
+  was said once, and the field settles its own caret in its LateUpdate — which of
+  the two runs first is not ours to decide, so it could be undone in the same frame
+  it was said. It is asserted over the next few frames instead.
+- **Double-clicking in a value box selects all of it.** The box is under a sheet
+  that turns a sideways drag into a change of value, and that sheet was taking the
+  click the field needed to do this itself.
+- **Typing or dragging a colour left the band behind.** The hue slider beside a
+  colour box kept its old position until something else moved it. It follows the
+  box now, and the two no longer hear each other's changes as the player's.
+- **A sequence stuttered once a step.** The walk spent a whole frame between one
+  character and the next, drawing nothing, and the Glass block -- which re-reads
+  its sliders every frame while building -- showed its own unblended colour for
+  that frame. The walk carries the remainder into the next step now and never
+  gives up a frame, so an even sequence reads as an even sweep.
+- **The strobe could throw once a frame for as long as the block was lit**, which
+  reads as the game having hung rather than as one setting being empty. An empty
+  **Sequence** indexed into itself, and the interval is divided by a time scale
+  that is zero while the game is paused, so the frames-per-step it works from
+  could arrive as a NaN. Both are guarded, and the blend between two steps is
+  clamped rather than trusted.
+- **Flipping a switch that governs other controls hitched**, worst on the Glass
+  block's pattern. A block's own handler shows the controls its switch governs,
+  every display change marks the block mapper dirty, and the mapper answers a dirty
+  flag by rebuilding all of its widgets. While a panel is drawing the block those
+  handlers have nothing to do -- their controls are off the mapper already -- so
+  they are suspended for as long as it is up.
+- The Glass block was **assigning its shader every frame** while building, which
+  re-resolves the material each time. It is assigned when it changes.
+- **The panel did not clip its rows.** UI Factory's `Window` prefab carries the
+  Mask that should do it on a `Viewport` anchored to a corner at zero size, so it
+  masked nothing: rows scrolled up were drawn over the mapper's key field, and the
+  last row hung below the frame until it was clear of it altogether. The viewport
+  is now given the frame to mask.
+- The scrollbar **sat over the right-hand end of every row**. The rows now stop
+  short of an 18-wide gutter and the bar is put in it.
+- A **greyed-out slider still swelled its handle** under the pointer as though it
+  could be dragged. The swell is a `ScaleAnimation` on the handle, which does not
+  ask whether the slider is interactable; a shaded section now switches those off
+  with everything else.
+- **A panel showed and edited the wrong block.** The rows were built once and
+  kept, holding the `MapperType`s of whichever block happened to be open at the
+  time — so the second Spot Light you opened showed the first one's settings and
+  wrote to it. Rows now hold a key and are bound afresh to the block whose mapper
+  is open.
+- **Opening a panel, and starting a run, were slow** — worst on the Spot Light
+  and the Particle Emitter, the two with the most settings. Every change to a
+  control's `DisplayInMapper` marks the block mapper dirty and makes it rebuild
+  all of its widgets, and the panel was handing sixty controls back on every
+  close and taking them again on every open: three full rebuilds per visit, and
+  another at the start of every run, since a run closes the mapper. The controls
+  now stay off the mapper while UI Factory is there to draw them. A selector also
+  rebuilt its whole list of choices on every open; it only does so now when the
+  choices themselves have changed.
+- The Glass block's pattern digits were **not evenly spaced**: `2` or `3` already
+  looked solid. `digit / 10` went straight into the tint's alpha, and the
+  particle shaders these panes use double that, so everything past `5` was the
+  same solid pane. A digit is now a fraction of the block's own **Transparency**,
+  which is where the player has already put "solid".
+
 - The Text block's text drew through blocks, terrain and everything else in front
   of it. A `Font`'s own material uses Unity's `GUI/Text Shader`, which is
   `ZTest Always` — right for a HUD, wrong for a sign standing in the world. The
@@ -31,6 +109,150 @@
 
 **Added**
 
+- Every **colour box shows its colour**: the value is right-aligned and a rounded
+  block of the colour fills the rest of the box, cut from the input field's own
+  background so its corners match. An **opacity** box gets the same block, running
+  black at `0` to white at `1`. Both are a fixed width, inset from the value, so a
+  longer number can never end up underneath one. The sweep's **Min** and **Max**
+  boxes are too narrow to give any width away, so their colour is a stroke round
+  the inside edge instead and the value has the whole box. Every colour and opacity
+  box works that way now, which makes them all the width of an ordinary value box.
+- The Spot Light's **Shafts are on by default**. A machine saved before this with
+  them off, and with Besiege's *exclude default save data* option on, will come
+  back with them lit — they are the most expensive thing this mod draws, so switch
+  them off on anything that did not want them.
+- The Spot Light's **Auto switch sits in the row it governs**, between the name and
+  the control, and flipping it exchanges the one value for the three in place. The
+  band is the same height either way, so nothing below it moves. The fixed value is
+  gone while Auto is on, as it was in the stock mapper: the sweep replaces it, and
+  leaving it on screen suggested it still did something. It did not.
+- A slider's box **will not take a number below the slider's own floor** where that
+  floor is zero — dragging the Spot Light's brightness down stops at 0. Sliders
+  that start below zero, like gravity and dampening, keep their negatives.
+- **Transparency** is **Opacity** on the Text and Glass blocks, which is what the
+  number has always meant: `1` is solid.
+
+- The **Glass block runs its pattern in the build menu**, the way the Spot Light
+  already ran its strobe, so a sequence can be judged without starting a run. The
+  sliders are re-read every frame while building, so moving one shows at once, and
+  a run still starts the pattern from its beginning.
+
+- All four blocks draw their settings in a **UI Factory panel** docked under the
+  block mapper, when [UI Factory 3](https://steamcommunity.com/sharedfiles/filedetails/?id=2913469777)
+  is installed. Without it nothing changes: the panels check for it themselves and
+  the stock mapper does the job as before.
+
+  The panel takes every control except the **Activate** key, which stays in the
+  mapper — binding a key needs Besiege's own key capture, and UI Factory has no
+  prefab for it. Colours are drawn as a band of hue; a block's alpha stays its own
+  slider where it has one.
+
+  It also does away with the settings pages. The panel scrolls, so the Spot
+  Light's six and the Particle Emitter's seven are laid out at once under
+  headings, and the page menus are simply not drawn.
+
+  Every slider carries a box on its right holding the number, which can be typed
+  into or dragged sideways. A menu is `< choice >`: the arrows step through the
+  choices and the name between them opens the lot. The menu list is built out of
+  plain uGUI rather than a UI Factory prefab — the prefab drop-down drew through
+  the rows behind it and spilled the choices it should have scrolled away over
+  the world, both in parts a mod cannot reach.
+
+  A part of a block that is governed by a switch — the Spot Light's strobe and
+  shafts, the Glass block's pattern, and the Particle Emitter's colour, size,
+  rotation, heatwave and collision — is headed by that switch, and everything
+  under it is dimmed and deaf until it is on.
+
+- The panel is **no longer taller than the room under the mapper**, up to a
+  limit of its own; the rest scrolls, with a scrollbar where there is more. An
+  open menu scrolls too, and neither moves the camera while the wheel is over
+  it — `StatMaster.DisableCameraZoom` is Besiege's own counter for that, the
+  same one its scrollbars hold.
+- A selector's lettering and its arrows **grow under the pointer**, as the rest
+  of Besiege's controls do.
+
+- **A slider's box takes a value past the end of its track**, where that value
+  would survive being saved. Besiege re-clamps a clamped slider as the machine
+  loads unless the game's own *disable slider limits* option is on, so the ones
+  where going further is meaningful are now declared unclamped: the Text block's
+  size, the Spot Light's brightness, range, shaft brightness, shaft fade and
+  shaft volumes, and every sweep and strobe speed. Ratios, opacities and cone
+  angles are left alone — there is nothing outside their range to reach.
+
+- The Spot Light's brightness and cone-angle sliders were called **Value** and
+  **Angle**, which said nothing once the panel put all six pages on one list. They
+  are **Brightness** and **Cone Angle** now, and the headings that were carrying
+  those names have gone -- a thin line separates each group instead. The three
+  **Auto Brightness** / **Auto Cone Angle** / **Auto Color** switches are all just
+  **Auto**: each one already sits under the value it sweeps.
+- The Particle Emitter's **end colour, end opacity and end size** sit under the
+  **Changes** switch that uses them, and grey out with it.
+- The Particle Emitter's **Heatwave switch has gone**: the strength slider is the
+  whole control, and `0` is off. Its default is now `0` rather than `0.15`, so a
+  machine saved with the heatwave off and the strength left alone still has it off.
+  A machine that had moved the strength slider *and* left the switch off will come
+  back with the haze on — turn the slider to `0`.
+- The emitter's **Min Speed** and **Max Speed** are **Initial** and **Final**, and
+  they read as a window rather than as a min and a max: putting Final below Initial
+  runs the change backwards instead of doing nothing, which is what Unity does with
+  a range whose ends are the wrong way up. For colour and size they are still
+  speeds; for rotation they are the spin, and they apply in every mode rather than
+  only in **Speed**.
+- **Numbers affect is gone** from both the Spot Light and the Glass block, and a
+  digit in a sequence now always sets its level. It was a switch for whether the
+  sequence's own digits meant anything, which is a question a sequence of digits
+  answers by itself. A machine saved with it off will find its digits doing
+  something — use letters for a step that only blinks. The Glass block's three
+  remaining pattern switches are one row: **Transparency**, **Color**, **TimeScale**.
+- The Spot Light **shows only the shaft settings the light type can use**:
+  Start/End for a spot light, Volume X/Y/Z for a directional one, neither for a
+  point light. The rows below close up over whichever is not shown. It is one pass
+  over the rows and only when the light type changes, so the panel stays as quick
+  as it was.
+- The **Text block takes the Glass block's pattern**, with all of its settings.
+- The Glass block's **Inverse state** is now **Start shown**, which is what it was
+  saying backwards, and it is on by default. It is a different setting key, so a
+  pane saved as *starts hidden* comes back showing — tick it off again.
+- The Glass block's pattern **blinks the pane** when neither **Transparency** nor
+  **Color** is ticked, rather than doing nothing: `-` hides it, anything else
+  shows it, and **Inverse state** swaps them. With either ticked it works as
+  before.
+- The Particle Emitter's **Color, Opacity, Size and Rotation are one row each**,
+  the way the Spot Light's Auto rows are: a value and a **Changes** switch, and
+  with the switch on, a start and an end. The mode and its window are a second row
+  that opens under it. **Opacity** is its own row now rather than two sliders in
+  the colour group, and it follows the colour's switch and mode — Unity drives a
+  particle's colour and its alpha from one gradient, so they cannot have separate
+  ones.
+- The emitter's rotation has a **Rotation End** angle. It sweeps from start to end
+  over a particle's life, across the speed window, or to somewhere between the two
+  at random. **Initial** and **Final** are back to being the speed window, the same
+  as colour and size.
+- The Spot Light has a **Sync** switch, on by default. Off, each lamp starts
+  somewhere of its own in its Auto sweep, so a bank of them set identically no
+  longer moves as one block. The offset is a fraction of the sweep rather than a
+  number of seconds, so it means the same thing at any speed.
+- The emitter's **Dampening** is **Drag**, which is what it does: it pulls back
+  whatever is going faster than the speed limit. The collision section's
+  **Dampening** is **Friction** — it is a different setting that shares a name.
+- **Sync holds in the build menu too.** A run gives every lamp the same origin for
+  free, since the clones are made together, but a preview starts when a block is
+  placed — so two lamps built a minute apart were a minute out of step whatever
+  Sync said. Previewing lamps share one clock now, pinned the first time any of
+  them draws.
+- The Spot Light's **three top menus share one row**. They lose their arrows there
+  — three faces wide enough for "Directional" leave no room for six — and a click
+  still opens the list.
+- Both blocks' sequences take **`a`–`z` as well as `1`–`9`**, on one scale that
+  runs from the bottom of the range to the top. Twenty-six steps make a finer
+  sweep than nine, so `abcdefg` swells where `123` jumps.
+- Names, now that the panel shows every page at once and the headings are gone:
+  the emitter's start colour and opacity are **Color** and **Opacity**, its start
+  size and rotation are **Size** and **Rotation**, and its collision sliders are
+  **Radius**, **Dampening**, **Bounce** and **Life Loss**. Thin lines separate the
+  groups those headings used to name.
+- The Text block's **Opacity** is now called **Transparency**, the name the Glass
+  block already used for the same thing.
 - The **Text block** takes a key. **Activate** shows or hides the text, **Toggle**
   picks press-to-flip or hold, and **Start Shown** decides which state a run
   begins in. Existing machines start shown and stay shown, as before.

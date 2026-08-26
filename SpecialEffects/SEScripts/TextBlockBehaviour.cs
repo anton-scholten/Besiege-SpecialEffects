@@ -42,9 +42,28 @@ namespace SpecialEffectsMod
         private MToggle startShown;
         private MToggle collider;
 
+        private MToggle patternToggle;
+        private MText patternSequence;
+        private MSlider patternSpeed;
+        private MToggle timeDependentEffects;
+        private MToggle patternAffectsTransparency;
+        private MToggle patternAffectsColor;
+
         private bool hasStarted;
         private bool shown = true;
         private int startFrames;
+
+        private Strobe strobe = new Strobe();
+        private string sequence;
+        private float localTimePattern;
+        private Color currentColor;
+        private Color stepFrom;
+        private Color stepTo;
+
+        // What was last written to the material and the mesh. DynamicText rebuilds
+        // its mesh when its colour is assigned, so a pattern writing the same
+        // colour every frame would rebuild it for nothing.
+        private Color painted = new Color(-1f, -1f, -1f, -1f);
 
         public override void SafeAwake()
         {
@@ -64,7 +83,7 @@ namespace SpecialEffectsMod
 
             activate = new KeyReader(AddKey("Activate", "Activate", KeyCode.J));
             displayText = AddText("Text", "DisplayTextKey", "Besiege");
-            textSize = AddSlider("Size", "DisplayTextSizeKey", 1f, 0f, 10f);
+            textSize = AddSliderUnclamped("Size", "DisplayTextSizeKey", 1f, 0f, 10f);
             textOpacity = AddSlider("Opacity", "DisplayTextOpacityKey", 0.75f, 0f, 1f);
             textColor = AddColourSlider("Color", "DisplayTextColor", Color.yellow, false);
             letterSpacing = AddSliderUnclamped("Letter Spacing", "DisplayTextLetterSpacing", 0f, -1f, 1f);
@@ -72,7 +91,15 @@ namespace SpecialEffectsMod
             startShown = AddToggle("Start Shown", "StartShownKey", true);
             collider = AddToggle("Collider", "DisplayTextCollider", true);
 
+            patternToggle = AddToggle("Pattern", "PatternModeKey", false);
+            patternSequence = AddText("Sequence", "SequenceKey", "-123--4-9");
+            patternSpeed = AddSliderUnclamped("Interval", "PatternSpeedKey", 0.25f, 0f, 5f);
+            timeDependentEffects = AddToggle("TimeScale", "TimeDependentEffectsKey", true);
+            patternAffectsTransparency = AddToggle("Opacity", "PatternAffectsTransparencyKey", true);
+            patternAffectsColor = AddToggle("Color", "PatternAffectsColorKey", false);
+
             ApplyFont();
+            patternToggle.Toggled += ShowPatternControls;
             fontMenu.ValueChanged += FontChanged;
             fontStyleMenu.ValueChanged += FontStyleChanged;
             displayText.TextChanged += TextChanged;
@@ -101,6 +128,13 @@ namespace SpecialEffectsMod
             textRenderer = Attach.Component<MeshRenderer>(textObject);
         }
 
+        // The pattern controls only mean anything with the pattern running.
+        private void ShowPatternControls(bool isActive)
+        {
+            Controls.Show(isActive, patternSequence, patternSpeed, timeDependentEffects,
+                patternAffectsTransparency, patternAffectsColor);
+        }
+
         private void FontChanged(int value)
         {
             ApplyFont();
@@ -127,7 +161,8 @@ namespace SpecialEffectsMod
             textMaterial.shader = shader;
             textRenderer.sharedMaterial = textMaterial;
 
-            // The new material carries the font material's _Color, not ours.
+            // The new material carries the font material's colours, not ours.
+            painted = new Color(-1f, -1f, -1f, -1f);
             ApplyColor();
         }
 
@@ -162,19 +197,33 @@ namespace SpecialEffectsMod
         }
 
         // Colour and opacity are one setting, and it has to be written twice
-        // because the two text shaders take it from different places.
+        // because the two places the text is drawn from take it from different
+        // places.
         //
         // DynamicText bakes its own `color` into the mesh's vertex colours, which
         // is what a Font's stock material reads. GUI/3D Text Shader does not: its
         // vertex program declares only POSITION and TEXCOORD0 -- no COLOR input --
         // and takes the whole colour from the _Color uniform instead. Writing both
-        // does not double-tint, because neither shader reads the other's source.
-        private void ApplyColor()
+        // does not double-tint, because neither reads the other's source.
+        private void Paint(Color tint)
         {
-            Color col = textColor.Value;
-            Color tint = new Color(col.r, col.g, col.b, textOpacity.Value);
+            if (painted == tint) return;
+            painted = tint;
+
             textComponent.color = tint;
             if (textMaterial != null) textMaterial.SetColor("_Color", tint);
+        }
+
+        private void ApplyColor()
+        {
+            Paint(Steady());
+        }
+
+        // What the sliders alone say the text is.
+        private Color Steady()
+        {
+            Color col = textColor.Value;
+            return new Color(col.r, col.g, col.b, textOpacity.Value);
         }
 
         // Toggle on: each press flips the text. Toggle off: the key inverts the
@@ -191,7 +240,86 @@ namespace SpecialEffectsMod
                 shown = activate.Held != startShown.IsActive;
             }
 
+            currentColor = Steady();
+            if (patternToggle.IsActive) StepPattern();
+            Paint(currentColor);
+
             if (textObject.activeSelf != shown) textObject.SetActive(shown);
+        }
+
+        // Shown in the build menu as it will run, so a sequence can be judged
+        // without starting one. The sliders are re-read every frame here, so moving
+        // one shows at once.
+        public override void BuildingUpdate()
+        {
+            currentColor = Steady();
+            shown = true;
+
+            if (patternToggle.IsActive)
+            {
+                sequence = patternSequence.Value;
+                localTimePattern = timeDependentEffects.IsActive ? Time.timeScale : 1f;
+                StepPattern();
+            }
+            else
+            {
+                strobe.Reset();
+            }
+
+            Paint(currentColor);
+            if (textObject.activeSelf != shown) textObject.SetActive(shown);
+        }
+
+        // The same sequence the Glass block walks. A step's two colours are read
+        // once, when the strobe rolls onto them.
+        private void StepPattern()
+        {
+            bool restart;
+            float blend;
+            if (!strobe.Step(sequence, patternSpeed.Value * 100f / localTimePattern,
+                    out restart, out blend)) return;
+
+            if (Blinking)
+            {
+                bool lit = strobe.From != '-';
+                shown = startShown.IsActive ? lit : !lit;
+                return;
+            }
+
+            if (restart)
+            {
+                stepFrom = ReadSequenceColor(strobe.From);
+                stepTo = ReadSequenceColor(strobe.To);
+            }
+
+            Color step = Color.Lerp(stepFrom, stepTo, blend);
+            if (patternAffectsTransparency.IsActive) currentColor.a = step.a;
+            if (patternAffectsColor.IsActive)
+            {
+                currentColor.r = step.r;
+                currentColor.g = step.g;
+                currentColor.b = step.b;
+            }
+        }
+
+        // With neither Transparency nor Color ticked the pattern has no colour to
+        // write, so it blinks the text itself instead.
+        private bool Blinking
+        {
+            get { return !patternAffectsTransparency.IsActive && !patternAffectsColor.IsActive; }
+        }
+
+        // One character: '-' is a gap; `1`-`9` and `a`-`z` are a hue and a
+        // solidity; anything else is what the sliders say.
+        private Color ReadSequenceColor(char c)
+        {
+            if (c == '-') return new Color(0f, 0f, 0f, 0f);
+
+            float level = Strobe.Level(c);
+            if (level < 0f) return Steady();
+
+            Color hue = Color.HSVToRGB(Mathf.Repeat(level, 1f), 1f, 1f);
+            return new Color(hue.r, hue.g, hue.b, level * textOpacity.Value);
         }
 
         public override void SimulateUpdateHost()
@@ -226,6 +354,12 @@ namespace SpecialEffectsMod
         public override void OnSimulateStart()
         {
             shown = startShown.IsActive;
+
+            // A run starts where the pattern starts, not wherever the preview had
+            // got to.
+            strobe.Reset();
+            sequence = patternSequence.Value;
+            localTimePattern = 1f;
         }
 
         private void OnDestroy()

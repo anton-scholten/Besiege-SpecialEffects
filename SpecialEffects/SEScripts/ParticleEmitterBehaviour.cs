@@ -79,7 +79,6 @@ namespace SpecialEffectsMod
         private MSlider dampenValue;
         private MSlider dampenLimit;
 
-        private MToggle heatwave;
         private MSlider heatwaveScale;
         private MColourSlider colorStart;
         private MSlider opacityStart;
@@ -98,6 +97,7 @@ namespace SpecialEffectsMod
         private MSlider sizeSpeedMax;
 
         private MSlider rotationStart;
+        private MSlider rotationEnd;
         private MToggle rotationChanges;
         private MMenu rotationMenu;
         private MSlider rotationSpeedMin;
@@ -119,6 +119,7 @@ namespace SpecialEffectsMod
         private bool wasToggled;
         private int startFrames;
         private Gradient gradient = new Gradient();
+        private Gradient speedGradient = new Gradient();
 
         public override void SafeAwake()
         {
@@ -146,40 +147,42 @@ namespace SpecialEffectsMod
                 "Cone Shell", "Cone Volume", "Cone Volume Shell", "Circle", "Circle Edge",
                 "Single Sided Edge", "Mesh Renderer", "Skinned Mesh Renderer"
             }, true);
-            emissionAngle = AddSlider("Angle (Degrees)", "EmissionAngle", 30f, 0f, 180f);
+            emissionAngle = AddSlider("Angle", "EmissionAngle", 30f, 0f, 180f);
 
-            dampenValue = AddSliderUnclamped("Dampening", "DampenValue", 0f, -0.5f, 0.5f);
+            dampenValue = AddSliderUnclamped("Drag", "DampenValue", 0f, -0.5f, 0.5f);
             dampenLimit = AddSliderUnclamped("Speed Limit", "DampenLimit", 0f, -10f, 10f);
 
-            heatwave = AddToggle("Heatwave", "HeatwaveKey", false);
-            heatwaveScale = AddSliderUnclamped("Heatwave Strength", "HeatwaveScaleKey", 0.15f, 0.01f, 1f);
-            colorStart = AddColourSlider("Start", "ColorStart", Color.cyan, false);
-            opacityStart = AddSlider("Opacity Start", "ColorOpacityStart", 0.75f, 0f, 1f);
+            // No switch of its own: a strength of zero is off, which is one
+            // control where there were two and the same thing to say.
+            heatwaveScale = AddSliderUnclamped("Heatwave", "HeatwaveScaleKey", 0f, 0f, 1f);
+            colorStart = AddColourSlider("Color", "ColorStart", Color.cyan, false);
+            opacityStart = AddSlider("Opacity", "ColorOpacityStart", 0.75f, 0f, 1f);
             colorChanges = AddToggle("Changes", "ColorToggleChange", false);
             colorMenu = AddMenu("ColorMenu", 0, ChangeModes(), true);
-            colorEnd = AddColourSlider("End", "ColorEnd", Color.red, false);
+            colorEnd = AddColourSlider("Color End", "ColorEnd", Color.red, false);
             opacityEnd = AddSlider("Opacity End", "ColorOpacityEnd", 0.25f, 0f, 1f);
-            colorSpeedMin = AddSliderUnclamped("Min Speed", "ColorSpeedMin", 2.5f, 0f, 10f);
-            colorSpeedMax = AddSliderUnclamped("Max Speed", "ColorSpeedMax", 7.5f, 0f, 10f);
+            colorSpeedMin = AddSliderUnclamped("Initial", "ColorSpeedMin", 2.5f, 0f, 10f);
+            colorSpeedMax = AddSliderUnclamped("Final", "ColorSpeedMax", 7.5f, 0f, 10f);
 
-            sizeStart = AddSliderUnclamped("Start", "SizeStart", 1f, 0f, 5f);
+            sizeStart = AddSliderUnclamped("Size", "SizeStart", 1f, 0f, 5f);
             sizeChanges = AddToggle("Changes", "SizeToggleChange", false);
             sizeMenu = AddMenu("SizeMenu", 0, ChangeModes(), true);
-            sizeEnd = AddSliderUnclamped("End", "SizeEnd", 0.5f, 0f, 5f);
-            sizeSpeedMin = AddSliderUnclamped("Min Speed", "SizeSpeedMin", 2.5f, 0f, 10f);
-            sizeSpeedMax = AddSliderUnclamped("Max Speed", "SizeSpeedMax", 7.5f, 0f, 10f);
+            sizeEnd = AddSliderUnclamped("Size End", "SizeEnd", 0.5f, 0f, 5f);
+            sizeSpeedMin = AddSliderUnclamped("Initial", "SizeSpeedMin", 2.5f, 0f, 10f);
+            sizeSpeedMax = AddSliderUnclamped("Final", "SizeSpeedMax", 7.5f, 0f, 10f);
 
-            rotationStart = AddSliderUnclamped("Start (Degrees)", "RotationStart", 0f, -180f, 180f);
+            rotationStart = AddSliderUnclamped("Rotation", "RotationStart", 0f, -180f, 180f);
             rotationChanges = AddToggle("Changes", "RotationToggleChange", false);
             rotationMenu = AddMenu("RotationMenu", 0, ChangeModes(), true);
-            rotationSpeedMin = AddSliderUnclamped("Min Speed", "RotationSpeedMin", 2.5f, 0f, 10f);
-            rotationSpeedMax = AddSliderUnclamped("Max Speed", "RotationSpeedMax", 7.5f, 0f, 10f);
+            rotationEnd = AddSliderUnclamped("Rotation End", "RotationEnd", 180f, -180f, 180f);
+            rotationSpeedMin = AddSliderUnclamped("Initial", "RotationSpeedMin", 2.5f, 0f, 10f);
+            rotationSpeedMax = AddSliderUnclamped("Final", "RotationSpeedMax", 7.5f, 0f, 10f);
 
             collisionToggle = AddToggle("Activate", "CollisionActivate", false);
-            collisionRadius = AddSliderUnclamped("Collider Radius", "CollisionRadius", 0.5f, 0f, 5f);
-            collisionDampen = AddSliderUnclamped("Collision Dampening", "CollisionDampen", 0.5f, -1f, 1f);
-            collisionBounce = AddSliderUnclamped("Collision Bounce", "CollisionBounce", 0.75f, -1f, 1f);
-            collisionLifetimeLoss = AddSliderUnclamped("Collision Life Loss", "CollisionLifetimeLoss", 0.2f, -1f, 1f);
+            collisionRadius = AddSliderUnclamped("Radius", "CollisionRadius", 0.5f, 0f, 5f);
+            collisionDampen = AddSliderUnclamped("Friction", "CollisionDampen", 0.5f, -1f, 1f);
+            collisionBounce = AddSliderUnclamped("Bounce", "CollisionBounce", 0.75f, -1f, 1f);
+            collisionLifetimeLoss = AddSliderUnclamped("Life Loss", "CollisionLifetimeLoss", 0.2f, -1f, 1f);
             collisionQualityDict.Add("Low", ParticleSystemCollisionQuality.Low);
             collisionQualityDict.Add("Medium", ParticleSystemCollisionQuality.Medium);
             collisionQualityDict.Add("High", ParticleSystemCollisionQuality.High);
@@ -205,8 +208,6 @@ namespace SpecialEffectsMod
             settingsMenu.ValueChanged += PageChanged;
             colorMenu.ValueChanged += ColorModeChanged;
             sizeMenu.ValueChanged += SizeModeChanged;
-            rotationMenu.ValueChanged += RotationModeChanged;
-            heatwave.Toggled += ShowHeatwaveControls;
             colorChanges.Toggled += ShowColorChangeControls;
             sizeChanges.Toggled += ShowSizeChangeControls;
             rotationChanges.Toggled += ShowRotationChangeControls;
@@ -282,13 +283,12 @@ namespace SpecialEffectsMod
 
             if (value == PageColor)
             {
-                Controls.Show(true, heatwave, colorStart, opacityStart, colorChanges);
-                heatwaveScale.DisplayInMapper = heatwave.IsActive;
+                Controls.Show(true, heatwaveScale, colorStart, opacityStart, colorChanges);
                 ShowColorChangeControls(colorChanges.IsActive);
             }
             else
             {
-                Controls.Show(false, heatwave, heatwaveScale, colorStart, opacityStart, colorChanges,
+                Controls.Show(false, heatwaveScale, colorStart, opacityStart, colorChanges,
                     colorMenu, colorEnd, opacityEnd, colorSpeedMin, colorSpeedMax);
             }
 
@@ -310,7 +310,7 @@ namespace SpecialEffectsMod
             else
             {
                 Controls.Show(false, rotationStart, rotationChanges, rotationMenu,
-                    rotationSpeedMin, rotationSpeedMax);
+                    rotationEnd, rotationSpeedMin, rotationSpeedMax);
             }
 
             collisionToggle.DisplayInMapper = value == PageCollision;
@@ -321,11 +321,6 @@ namespace SpecialEffectsMod
         {
             Controls.Show(state, activate.Mapper, toggleable, loop, speed, maxCount, lifeTime, gravity,
                 playbackSpeed, physMenu, disableCollider, shaderMenu, textureMenu);
-        }
-
-        private void ShowHeatwaveControls(bool state)
-        {
-            heatwaveScale.DisplayInMapper = state;
         }
 
         // "Changes" opens up the end value and how the change is driven; the
@@ -344,8 +339,7 @@ namespace SpecialEffectsMod
 
         private void ShowRotationChangeControls(bool state)
         {
-            Controls.Show(state, rotationMenu);
-            Controls.Show(state && rotationMenu.Value == BySpeed, rotationSpeedMin, rotationSpeedMax);
+            Controls.Show(state, rotationMenu, rotationEnd, rotationSpeedMin, rotationSpeedMax);
         }
 
         private void ShowCollisionControls(bool state)
@@ -362,11 +356,6 @@ namespace SpecialEffectsMod
         private void SizeModeChanged(int value)
         {
             Controls.Show(value == BySpeed, sizeSpeedMin, sizeSpeedMax);
-        }
-
-        private void RotationModeChanged(int value)
-        {
-            Controls.Show(value == BySpeed, rotationSpeedMin, rotationSpeedMax);
         }
 
         public override void SimulateUpdateAlways()
@@ -448,22 +437,16 @@ namespace SpecialEffectsMod
                 moduleLimitVelocity.enabled = true;
             }
 
-            gradient.SetKeys(
-                new GradientColorKey[]
-                {
-                    new GradientColorKey(colorStart.Value, 0f),
-                    new GradientColorKey(colorEnd.Value, 1f)
-                },
-                new GradientAlphaKey[]
-                {
-                    new GradientAlphaKey(opacityStart.Value, 0f),
-                    new GradientAlphaKey(opacityEnd.Value, 1f)
-                });
+            Ramp(gradient, colorStart.Value, opacityStart.Value, colorEnd.Value, opacityEnd.Value);
+            if (Backwards(colorSpeedMin, colorSpeedMax))
+                Ramp(speedGradient, colorEnd.Value, opacityEnd.Value, colorStart.Value, opacityStart.Value);
+            else
+                Ramp(speedGradient, colorStart.Value, opacityStart.Value, colorEnd.Value, opacityEnd.Value);
 
             if (colorChanges.IsActive)
             {
-                moduleColorSpeed.range = new Vector2(colorSpeedMin.Value, colorSpeedMax.Value);
-                moduleColorSpeed.color = gradient;
+                moduleColorSpeed.range = Window(colorSpeedMin, colorSpeedMax);
+                moduleColorSpeed.color = speedGradient;
                 moduleColorLife.color = gradient;
                 moduleColorLife.enabled = colorMenu.Value == OverLifetime;
                 moduleColorSpeed.enabled = colorMenu.Value == BySpeed;
@@ -475,12 +458,13 @@ namespace SpecialEffectsMod
             }
 
             particleSys.startSize = sizeStart.Value;
-            AnimationCurve sizeCurve = new AnimationCurve();
-            sizeCurve.AddKey(0f, sizeStart.Value);
-            sizeCurve.AddKey(1f, sizeEnd.Value);
-            moduleSizeSpeed.range = new Vector2(sizeSpeedMin.Value, sizeSpeedMax.Value);
-            moduleSizeSpeed.size = new ParticleSystem.MinMaxCurve(1f, sizeCurve);
-            moduleSizeLife.size = new ParticleSystem.MinMaxCurve(1f, sizeCurve);
+            moduleSizeSpeed.range = Window(sizeSpeedMin, sizeSpeedMax);
+            moduleSizeSpeed.size = new ParticleSystem.MinMaxCurve(1f,
+                Backwards(sizeSpeedMin, sizeSpeedMax)
+                    ? Ramp(sizeEnd.Value, sizeStart.Value)
+                    : Ramp(sizeStart.Value, sizeEnd.Value));
+            moduleSizeLife.size = new ParticleSystem.MinMaxCurve(1f,
+                Ramp(sizeStart.Value, sizeEnd.Value));
             if (sizeChanges.IsActive)
             {
                 moduleSizeLife.enabled = sizeMenu.Value == OverLifetime;
@@ -488,14 +472,7 @@ namespace SpecialEffectsMod
             }
 
             particleSys.startRotation = rotationStart.Value * Mathf.Deg2Rad;
-            moduleRotationSpeed.range = new Vector2(rotationSpeedMin.Value, rotationSpeedMax.Value);
-            if (rotationChanges.IsActive)
-            {
-                // Random spin still needs the over-lifetime module to turn it.
-                moduleRotationLife.enabled =
-                    rotationMenu.Value == OverLifetime || rotationMenu.Value == Randomly;
-                moduleRotationSpeed.enabled = rotationMenu.Value == BySpeed;
-            }
+            if (rotationChanges.IsActive) SpinParticles();
 
             moduleCollision.radiusScale = collisionRadius.Value;
             moduleCollision.dampen = collisionDampen.Value;
@@ -517,12 +494,79 @@ namespace SpecialEffectsMod
             joint.breakTorque = JointBreakForce;
         }
 
+        // Rotation from its start angle to its end one, like the colour and the
+        // size -- which the modules take as an angular velocity rather than as an
+        // angle, so the sweep is the distance divided by how long a particle has.
+        //
+        // Nothing was ever handed to these two modules: the menu switched them on
+        // and they turned the particle by their default of nothing, which is why
+        // rotation never changed however it was set.
+        private void SpinParticles()
+        {
+            float life = Mathf.Max(0.01f, lifeTime.Value);
+            float sweep = (rotationEnd.Value - rotationStart.Value) * Mathf.Deg2Rad / life;
+
+            // Random hands each particle one rate and keeps it, so it lands
+            // somewhere between the two angles rather than always at the far one.
+            moduleRotationLife.z = rotationMenu.Value == Randomly
+                ? new ParticleSystem.MinMaxCurve(Mathf.Min(0f, sweep), Mathf.Max(0f, sweep))
+                : new ParticleSystem.MinMaxCurve(sweep);
+
+            // By speed: still at the bottom of the window, the whole sweep at the
+            // top, and backwards if the window is given the other way up.
+            moduleRotationSpeed.range = Window(rotationSpeedMin, rotationSpeedMax);
+            moduleRotationSpeed.z = new ParticleSystem.MinMaxCurve(1f,
+                Backwards(rotationSpeedMin, rotationSpeedMax)
+                    ? Ramp(sweep, 0f) : Ramp(0f, sweep));
+
+            // Random still needs the over-lifetime module to turn it.
+            moduleRotationLife.enabled =
+                rotationMenu.Value == OverLifetime || rotationMenu.Value == Randomly;
+            moduleRotationSpeed.enabled = rotationMenu.Value == BySpeed;
+        }
+
+        // Initial and Final are a window, not a min and a max: putting Final below
+        // Initial runs the change the other way round rather than doing nothing,
+        // which is what Unity does with a range whose ends are the wrong way up.
+        private static Vector2 Window(MSlider from, MSlider to)
+        {
+            return new Vector2(Mathf.Min(from.Value, to.Value), Mathf.Max(from.Value, to.Value));
+        }
+
+        private static bool Backwards(MSlider from, MSlider to)
+        {
+            return from.Value > to.Value;
+        }
+
+        private static AnimationCurve Ramp(float from, float to)
+        {
+            AnimationCurve curve = new AnimationCurve();
+            curve.AddKey(0f, from);
+            curve.AddKey(1f, to);
+            return curve;
+        }
+
+        private static void Ramp(Gradient ramp, Color from, float fromAlpha, Color to, float toAlpha)
+        {
+            ramp.SetKeys(
+                new GradientColorKey[]
+                {
+                    new GradientColorKey(from, 0f),
+                    new GradientColorKey(to, 1f)
+                },
+                new GradientAlphaKey[]
+                {
+                    new GradientAlphaKey(fromAlpha, 0f),
+                    new GradientAlphaKey(toAlpha, 1f)
+                });
+        }
+
         // The shimmer mirrors how the emitter throws its particles -- rate, shape,
         // speed, lifetime -- but nothing about how they are coloured, since it is
         // not drawing a texture. Read off the emitter so the two cannot drift.
         private void ConfigureHeatwave()
         {
-            bool on = heatwave.IsActive && Heatwave.Available;
+            bool on = heatwaveScale.Value > 0f && Heatwave.Available;
             heatwaveHandler.SetActive(on);
             if (!on) return;
 
