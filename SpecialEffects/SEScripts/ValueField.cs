@@ -54,16 +54,12 @@ namespace SpecialEffectsMod
             if (click.clickCount >= 2) selecting = Insist;
         }
 
-        // Double-click selects the lot.
+        // Double-click selects the lot. The field would do this itself, but the
+        // sheet is what the pointer hits. Not in the click either: ActivateInputField
+        // only asks for focus, and an unfocused field has nothing to select.
         //
-        // The field would do this itself, but the sheet is what the pointer hits,
-        // so its click never reaches it. And the selection cannot be made in the
-        // click either: ActivateInputField only asks for focus, and a field that is
-        // not focused yet has nothing to select.
-        //
-        // Asserted over a few frames rather than once. The field settles its own
-        // caret in its LateUpdate, and which of the two runs first is not ours to
-        // decide, so saying it once can be undone in the same frame it is said.
+        // Asserted over a few frames: the field settles its own caret in its
+        // LateUpdate, and which of the two runs first is not ours to decide.
         private const int Insist = 3;
 
         private int selecting;

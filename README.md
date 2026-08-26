@@ -30,9 +30,10 @@ Most settings are read when the simulation starts, so a slider moved mid-run
 takes effect on the next run. The exceptions are the ones that could not work
 that way: the strobes, the auto sliders, and the emitter's random modes.
 
-The Spot Light and the Glass block both run in the build menu, so their colour,
-strobe or pattern, sweeps and shafts can be judged before starting a run. Starting
-one resets all of it, so a run is unaffected by whatever the preview was doing.
+The Spot Light, the Glass block and the Text block all run in the build menu, so a
+colour, a strobe or pattern, the sweeps and the shafts can be judged before
+starting a run. Starting one resets all of it, so a run is unaffected by whatever
+the preview was doing.
 
 ## Spot Light
 
@@ -115,11 +116,11 @@ A coloured, translucent pane — or a sphere, a poly sphere, or a torus.
 **Pattern** walks a string of characters, one every **Interval** seconds. What a
 character does depends on the two switches beside it:
 
-- With **neither Transparency nor Color** ticked it simply blinks the pane: `-`
-  hides it, anything else shows it, and **Inverse state** swaps the two.
+- With **neither Opacity nor Color** ticked it simply blinks the pane: `-` hides
+  it, anything else shows it, and **Start shown** swaps the two.
 - With either ticked, `-` is a gap and `1`–`9` or `a`–`z` set a hue and a
   solidity — the bottom of the scale nearly clear, the top as solid as the
-  **Transparency** slider says. Any other character holds what is already set.
+  **Opacity** slider says. Any other character holds what is already set.
 
 The same scale is what the Spot Light's strobe reads.
 
@@ -130,7 +131,8 @@ The same scale is what the Spot Light's strobe reads.
 ![A truck trailing smoke from two stacks](Previous_stuff/Pics/SmokeStack1.jpg)
 
 A particle system on a block, with most of Unity's particle modules wired to the
-mapper. Seven pages, picked with the menu at the top.
+mapper. Seven pages in the stock mapper, picked with the menu at the top; one
+scrolling list in the panel.
 
 | General | What it does |
 | --- | --- |
@@ -147,11 +149,11 @@ mapper. Seven pages, picked with the menu at the top.
 | Page | What it does |
 | --- | --- |
 | Emission | Rate, and the shape and angle particles are thrown into |
-| Dampen | Drag above a speed limit — below |
+| Dampen | **Drag** above a **Speed Limit** — below |
 | Color | Colour and opacity, and where they go as a particle ages |
 | Size | Size, and where it goes as a particle ages |
 | Rotation | Start and end angle, and how it gets from one to the other |
-| Collision | Whether particles bounce off the world, and how hard. **Friction** is how much speed a bounce costs |
+| Collision | Whether particles bounce off the world. **Friction** is how much speed a bounce costs, **Bounce** how much comes back, **Life Loss** how much of the particle's life it spends |
 
 **Color**, **Opacity**, **Size** and **Rotation** each have a **Changes** switch.
 Off, the setting is one value. On, it becomes a start and an end, and a row opens
@@ -197,7 +199,7 @@ Writes a line of text in the world, using the fonts in the mod's asset bundle.
 | Color / Opacity | Colour of the text, and how solid it is |
 | Letter Spacing | Tighter or looser, `-1` to `1` |
 | Collider | Off makes it decoration: no collisions, no mass |
-| Pattern | The Glass block's pattern, driving the text's transparency and colour — or blinking the text itself when neither is ticked |
+| Pattern | The Glass block's pattern, driving the text's opacity and colour — or blinking the text itself when neither is ticked |
 
 The text is depth-tested, so a block in front of it hides it. The block's own mesh
 hides itself once you start simulating, so only the text is left — and the key only
@@ -214,11 +216,17 @@ it to load.
 The **Activate** key stays in the mapper either way: binding a key needs Besiege's
 own key capture.
 
-In the panel every slider has a box on its right: drag it sideways or type a
-number in. A colour's box shows the colour beside its value, and an opacity's
-shows the shade it amounts to. Where a value past the end of the track is meaningful — the text
+In the panel every slider has a box on its right: drag it sideways, or click and
+type. Double-clicking selects what is in it. A colour box is stroked round the
+inside edge with the colour it holds, and an opacity box with the shade it
+amounts to. Where a value past the end of the track is meaningful — the text
 size, the light's brightness and range, the shafts, any speed — the box takes
-one. A menu is `< choice >`: the arrows step, the name opens the whole list.
+one; where it is not, it stops at the end.
+
+A menu is `< choice >`: the arrows step, the name opens the whole list. A switch
+that swaps one setting for several — the Spot Light's **Auto**, the emitter's
+**Changes** — sits in the row it governs and exchanges them in place, and a
+setting the block cannot use is not drawn at all.
 
 The panel takes the room under the mapper and no more, so the Spot Light's and
 the emitter's long lists scroll. The wheel scrolls whatever is under the

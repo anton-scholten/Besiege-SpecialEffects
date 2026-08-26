@@ -26,7 +26,7 @@ namespace SpecialEffectsMod
         private static Texture2D mask;
 
         // False when the game has no distortion shader to hand, in which case the
-        // Heatwave toggle simply does nothing rather than drawing garbage.
+        // Heatwave slider simply does nothing rather than drawing garbage.
         public static bool Available
         {
             get { return FindShader() != null; }

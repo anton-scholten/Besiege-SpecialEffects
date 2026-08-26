@@ -13,6 +13,9 @@
 
 **Fixed**
 
+- The Glass block's pattern **left the pane invisible** if it was switched off on
+  one of its gaps: the preview stopped stepping without putting the pane back.
+
 - **A toggle's caption stole its neighbour's clicks.** UI Factory's toggle carries
   a caption a fixed 160 wide, as its last child, so on a row of three the right-hand
   end of each one was covered by the next one's caption and clicked it instead. The

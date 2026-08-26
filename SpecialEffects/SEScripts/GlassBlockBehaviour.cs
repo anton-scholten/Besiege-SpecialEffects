@@ -123,6 +123,9 @@ namespace SpecialEffectsMod
             else
             {
                 strobe.Reset();
+                // Or a pattern switched off on one of its gaps leaves the pane
+                // invisible for the rest of the build.
+                if (!shown) { shown = true; SetVisible(true); }
             }
 
             BlockMaterial.SetColor("_Color", currentColor);

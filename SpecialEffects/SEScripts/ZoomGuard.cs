@@ -4,16 +4,13 @@ using UnityEngine.EventSystems;
 
 namespace SpecialEffectsMod
 {
-    // Stops the camera zooming while the pointer is over the thing this is on, so
-    // the wheel scrolls the panel or a selector's list instead of pulling the
-    // camera in.
+    // Stops the camera zooming while the pointer is over this, so the wheel
+    // scrolls a list rather than pulling the camera in.
     //
-    // StatMaster.DisableCameraZoom is a counter, not a flag -- Besiege's own
-    // scrollbars hold it the same way -- so every hold has to be given back
-    // exactly once, including when the object goes away while still hovered.
-    //
-    // Enter and exit reach the whole chain of parents of whatever the pointer is
-    // actually on, so one of these on a window covers every row in it.
+    // DisableCameraZoom is a counter, not a flag -- Besiege's own scrollbars hold
+    // it the same way -- so every hold must be given back exactly once, including
+    // when the object goes away while still hovered. Enter and exit reach the whole
+    // chain of parents, so one of these on a window covers every row in it.
     public class ZoomGuard : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     {
         private bool held;

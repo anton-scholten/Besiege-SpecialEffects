@@ -8,17 +8,11 @@ namespace SpecialEffectsMod
     // A block's settings drawn in Besiege's own interface, through UI Factory,
     // docked under the block mapper so the two read as one window with a seam.
     //
-    // This is the half that is the same for every block: the canvas, the mapper
-    // hooks, the docking arithmetic, the row primitives and the commit. A subclass
-    // says which block it serves and lays its rows out.
+    // The half that is the same for every block: the canvas, the mapper hooks, the
+    // docking, the row primitives and the commit. A subclass says which block it
+    // serves and lays its rows out. Rows are built once and rebound -- see Bond.
     //
-    // The rows are built once and then rebound. Two blocks of the same kind have
-    // their own MapperTypes, so a row holding the first one's would show -- and
-    // edit -- the wrong block; and rebuilding sixty controls on every open is what
-    // made the Spot Light and the Particle Emitter slow to open. See Bond.
-    //
-    // UI Factory is a soft dependency -- see UIF. Without it none of this runs and
-    // the stock mapper is left alone.
+    // UI Factory is a soft dependency (see UIF); without it none of this runs.
     public abstract class Panel : MonoBehaviour
     {
         private const int CanvasOrder = 2400;
@@ -123,7 +117,6 @@ namespace SpecialEffectsMod
 
         private readonly List<Bond> bars = new List<Bond>();
         private readonly List<UnityEngine.UI.Slider> tracks = new List<UnityEngine.UI.Slider>();
-        private readonly List<Cellar> barCells = new List<Cellar>();
 
         private readonly List<Bond> hues = new List<Bond>();
         private readonly List<UnityEngine.UI.Slider> hueBars = new List<UnityEngine.UI.Slider>();
@@ -223,7 +216,7 @@ namespace SpecialEffectsMod
             missing = null;
             bonds.Clear();
             menus.Clear(); selectors.Clear(); showing.Clear();
-            bars.Clear(); tracks.Clear(); barCells.Clear();
+            bars.Clear(); tracks.Clear();
             hues.Clear(); hueBars.Clear(); cells.Clear();
             fields.Clear(); boxes.Clear();
             switches.Clear(); flips.Clear();
@@ -280,7 +273,7 @@ namespace SpecialEffectsMod
                 track.onValueChanged.AddListener(delegate(float v) { Dragged(shown, v); });
             }
 
-            bars.Add(bond); tracks.Add(track); barCells.Add(cell);
+            bars.Add(bond); tracks.Add(track);
             y += RowHeight + RowGap;
         }
 
@@ -300,7 +293,7 @@ namespace SpecialEffectsMod
 
             if (bar != null)
             {
-                Band(bar);
+                Rainbow(bar);
                 Bond target = bond;
                 Cellar box = hex;
                 bar.onValueChanged.AddListener(delegate(float v) { Picked(target, box, v); });
@@ -347,18 +340,15 @@ namespace SpecialEffectsMod
             y += RowHeight + RowGap;
         }
 
-        // ---- the auto row ----------------------------------------------------
+        // ---- the swapping row ------------------------------------------------
 
-        // A value that can be one number or a sweep between two, with the switch
-        // that says which sitting between the caption and the control.
-        //
-        // Both layouts are built into one band and one of them is shown. The band
-        // is the same height either way, so flipping Auto changes what is in the
-        // row without moving anything below it -- and the value the sweep replaces
-        // is not left on screen looking as though it still did something.
-        //
-        // `colour` makes the value a band of hue and the min and max hex boxes.
-        // Speed stays a number either way.
+        // A value with a switch beside it that swaps it for two or three others:
+        // the Spot Light's Auto sweep, the emitter's Changes pair. Both layouts go
+        // in one band of fixed height, so the switch changes what is in the row
+        // without moving anything below it. `colour` makes the value a band of hue
+        // and the rest of the boxes hex.
+
+        // Value, Auto, and a min, max and speed to sweep between.
         protected void AutoRow(ref float y, string valueKey, string autoKey,
             string minKey, string maxKey, string speedKey, bool colour)
         {
@@ -367,57 +357,43 @@ namespace SpecialEffectsMod
             Bond min = colour ? Bind<MColourSlider>(minKey) : Bind<MSlider>(minKey);
             Bond max = colour ? Bind<MColourSlider>(maxKey) : Bind<MSlider>(maxKey);
             Bond speed = Bind<MSlider>(speedKey);
-            if (auto.Control == null || value.Control == null || min.Control == null
-                || max.Control == null || speed.Control == null) return;
+            if (speed.Control == null) return;
 
-            float rest = Full - AutoLabel - AutoSwitch - RowGap * 2f;
-            float switchX = Margin + AutoLabel + RowGap;
-            float restX = switchX + AutoSwitch + RowGap;
-
-            // One object holding both layouts, so the panel's own clipping has a
-            // single row to decide about and the swap below is free to hide what
-            // it likes inside it.
-            GameObject band = Cradle(y, TinyHeight + RowHeight);
-            Transform outer = pen;
-            pen = band.transform;
-
-            Group group = new Group();
-            group.Auto = auto;
-
-            Label(Caption(value.Control), Margin, TinyHeight, AutoLabel, TextAnchor.MiddleLeft);
-            group.Switch = MakeToggle("Auto", switchX, TinyHeight, AutoSwitch);
-            if (group.Switch != null)
-                group.Switch.onValueChanged.AddListener(delegate(bool on) { Flipped(auto, on); });
-
-            Fixed(group, value, restX, rest, colour, false);
-            Swept(group, restX, rest,
+            Band(ref y, value, auto, "Auto", colour, false,
                 new string[] { "Min", "Max", "Speed" },
                 new Bond[] { min, max, speed },
-                new bool[] { colour, colour, false }, false);
-
-            pen = outer;
-            groups.Add(group);
-            y += TinyHeight + RowHeight + RowGap;
+                new bool[] { colour, colour, false });
         }
 
-        // A value that becomes a start and an end when a switch is on -- the
-        // emitter's colour, size and rotation. Same band as an auto row, so the two
-        // read alike and neither moves what is under it.
-        //
-        // `switched` off draws no switch of its own and follows another row's: the
-        // opacity is the colour's alpha, so one switch governs both.
+        // Value, Changes, and the start and end it becomes. `switched` off draws no
+        // switch and follows another row's: the emitter's opacity is its colour's
+        // alpha, so one switch governs both rows.
         protected void PairRow(ref float y, string valueKey, string endKey,
             string toggleKey, bool switched, bool colour, bool shade)
         {
             Bond toggle = Bind<MToggle>(toggleKey);
             Bond value = colour ? Bind<MColourSlider>(valueKey) : Bind<MSlider>(valueKey);
             Bond end = colour ? Bind<MColourSlider>(endKey) : Bind<MSlider>(endKey);
-            if (toggle.Control == null || value.Control == null || end.Control == null) return;
+
+            Band(ref y, value, toggle, switched ? "Changes" : null, colour, shade,
+                new string[] { "Start", "End" },
+                new Bond[] { value, end },
+                new bool[] { colour, colour });
+        }
+
+        private void Band(ref float y, Bond value, Bond toggle, string caption,
+            bool colour, bool shade, string[] names, Bond[] bonds, bool[] colours)
+        {
+            if (value.Control == null || toggle.Control == null) return;
+            for (int i = 0; i < bonds.Length; i++)
+                if (bonds[i].Control == null) return;
 
             float rest = Full - AutoLabel - AutoSwitch - RowGap * 2f;
-            float switchX = Margin + AutoLabel + RowGap;
-            float restX = switchX + AutoSwitch + RowGap;
+            float restX = Margin + AutoLabel + AutoSwitch + RowGap * 2f;
 
+            // One object holding both layouts, so the panel's own clipping has a
+            // single row to decide about and the swap is free to hide what it likes
+            // inside it.
             GameObject band = Cradle(y, TinyHeight + RowHeight);
             Transform outer = pen;
             pen = band.transform;
@@ -426,18 +402,19 @@ namespace SpecialEffectsMod
             group.Auto = toggle;
 
             Label(Caption(value.Control), Margin, TinyHeight, AutoLabel, TextAnchor.MiddleLeft);
-            if (switched)
+            if (caption != null)
             {
-                group.Switch = MakeToggle("Changes", switchX, TinyHeight, AutoSwitch);
+                group.Switch = MakeToggle(caption, Margin + AutoLabel + RowGap,
+                    TinyHeight, AutoSwitch);
                 if (group.Switch != null)
-                    group.Switch.onValueChanged.AddListener(delegate(bool on) { Flipped(toggle, on); });
+                {
+                    Bond target = toggle;
+                    group.Switch.onValueChanged.AddListener(delegate(bool on) { Flipped(target, on); });
+                }
             }
 
             Fixed(group, value, restX, rest, colour, shade);
-            Swept(group, restX, rest,
-                new string[] { "Start", "End" },
-                new Bond[] { value, end },
-                new bool[] { colour, colour }, shade);
+            Swept(group, restX, rest, names, bonds, colours, shade);
 
             pen = outer;
             groups.Add(group);
@@ -532,7 +509,7 @@ namespace SpecialEffectsMod
 
             if (colour)
             {
-                if (track != null) Band(track);
+                if (track != null) Rainbow(track);
                 cell = Cell(x + trackW + RowGap, TinyHeight, ValueWidth, value, true);
                 cell.Band = track;
                 if (track != null)
@@ -553,7 +530,7 @@ namespace SpecialEffectsMod
                     Cellar shown = cell;
                     track.onValueChanged.AddListener(delegate(float v) { Dragged(shown, v); });
                 }
-                bars.Add(value); tracks.Add(track); barCells.Add(cell);
+                bars.Add(value); tracks.Add(track);
             }
 
             if (track != null) group.Plain.Add(track.gameObject);
@@ -575,7 +552,6 @@ namespace SpecialEffectsMod
 
                 Cellar cell = Cell(at, TinyHeight, each, bonds[i], colours[i]);
                 if (shade) cell.Swatch = Stroke(cell.Box);
-                group.Cells.Add(cell);
                 if (cell.Box != null) group.Swept.Add(cell.Box.gameObject);
             }
         }
@@ -598,8 +574,6 @@ namespace SpecialEffectsMod
         {
             public Bond Auto;
             public UnityEngine.UI.Toggle Switch;
-            public readonly List<Cellar> Cells = new List<Cellar>();
-
             // The two layouts sharing the band: the one number, and the three.
             public readonly List<GameObject> Plain = new List<GameObject>();
             public readonly List<GameObject> Swept = new List<GameObject>();
@@ -617,10 +591,8 @@ namespace SpecialEffectsMod
             // than one of an auto row's three numbers.
             public UnityEngine.UI.Slider Track;
 
-            // The block of colour on the left of the box, and how wide the box is
-            // -- its own rect is not sized until the canvas has laid out.
+            // The stroke round the inside edge, showing what the value is.
             public UnityEngine.UI.Image Swatch;
-            public float Width;
 
             // The band of hue this box is the readout of, where it is one.
             public UnityEngine.UI.Slider Band;
@@ -635,7 +607,6 @@ namespace SpecialEffectsMod
             Cellar cell = new Cellar();
             cell.Bound = control;
             cell.Colour = colour;
-            cell.Width = w;
             cell.Box = MakeInput(x, y, w);
             if (cell.Box == null) return cell;
             if (colour) cell.Swatch = Stroke(cell.Box);
@@ -670,6 +641,8 @@ namespace SpecialEffectsMod
         // the value shows through the middle.
         private static UnityEngine.UI.Image Stroke(UnityEngine.UI.InputField field)
         {
+            if (field == null) return null;
+
             GameObject go = new GameObject("Stroke");
             go.transform.SetParent(field.transform, false);
             go.transform.SetAsFirstSibling();
@@ -692,7 +665,7 @@ namespace SpecialEffectsMod
             return image;
         }
 
-        // No room reserved for a swatch: the value has the whole box.
+        // Centred, with the whole box to itself.
         private static void Middle(UnityEngine.UI.Text label)
         {
             if (label == null) return;
@@ -1106,10 +1079,8 @@ namespace SpecialEffectsMod
             for (int i = 0; i < bars.Count; i++)
             {
                 MSlider slider = bars[i].Slider;
-                if (slider == null) continue;
-                if (tracks[i] != null)
-                    tracks[i].value = Mathf.Clamp(slider.Value, slider.Min, slider.Max);
-                Show(barCells[i]);
+                if (slider == null || tracks[i] == null) continue;
+                tracks[i].value = Mathf.Clamp(slider.Value, slider.Min, slider.Max);
             }
             for (int i = 0; i < hues.Count; i++)
             {
@@ -1136,7 +1107,6 @@ namespace SpecialEffectsMod
                 Group group = groups[i];
                 if (group.Switch != null && group.Auto.Toggle != null)
                     group.Switch.isOn = group.Auto.Toggle.IsActive;
-                for (int c = 0; c < group.Cells.Count; c++) Show(group.Cells[c]);
                 Swap(group);
             }
             filling = false;
@@ -1220,7 +1190,7 @@ namespace SpecialEffectsMod
             if (window != null && window.activeSelf) StockControls(false);
         }
 
-        // ---- the hue band ----------------------------------------------------
+        // ---- the rainbow ----------------------------------------------------
 
         private static Texture2D band;
         private static Sprite bandSprite;
@@ -1228,7 +1198,7 @@ namespace SpecialEffectsMod
         // Besiege's colour slider is a band of hue rather than a plain track. The
         // track is found by elimination: the prefab's children are not named what a
         // guess would guess, but the Slider knows its own fill and handle.
-        private static void Band(UnityEngine.UI.Slider bar)
+        private static void Rainbow(UnityEngine.UI.Slider bar)
         {
             if (bandSprite == null)
             {
@@ -1817,8 +1787,8 @@ namespace SpecialEffectsMod
 
         // Where every row was laid out, and which of them a collapsed group has
         // taken away. One decision point for whether a row is drawn: the clipping
-        // below reads `gone` rather than making its own mind up, or the two would
-        // fight and whichever ran last would win.
+        // below reads `gone` rather than deciding for itself, or the two fight and
+        // whichever runs last wins.
         private float[] rowY;
         private bool[] gone;
         private float drop;

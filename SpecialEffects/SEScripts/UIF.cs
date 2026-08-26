@@ -98,18 +98,13 @@ namespace SpecialEffectsMod
             }
         }
 
-        // Strips every Translator in a spawned prefab.
+        // Strips every Translator in a spawned prefab. One puts the prefab's own
+        // wording back at the next language change, and -- fatally -- its Start
+        // throws on a label with no localisation key, which is every label a mod
+        // writes, taking the whole panel build with it.
         //
-        // Two reasons, and the second is fatal. A Translator puts the prefab's own
-        // wording back at the next language change, over whatever was written into
-        // it. And its Start calls Recaption, which reaches UI Factory's own
-        // component setup action -- and that throws a NullReferenceException on a
-        // label with no localisation key, which is every label a mod writes. The
-        // whole panel build dies with it.
-        //
-        // Whole hierarchy, including inactive: the Translator is not always on the
-        // object carrying the Text, and Window, Options and Text Toggle each bring
-        // their own. Immediate, because Start would otherwise run first.
+        // Whole hierarchy including inactive, since a Translator is not always on
+        // the object carrying the Text. Immediate, or Start runs first.
         public static void Untranslate(GameObject spawned)
         {
             if (spawned == null) return;
