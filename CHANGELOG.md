@@ -11,6 +11,24 @@
   start of the run — the sweeps would otherwise take their phase from `Time.time`.
   The 0.4.0 entry claiming this fixed a bug is withdrawn below.
 
+**Fixed**
+
+- The Text block's text drew through blocks, terrain and everything else in front
+  of it. A `Font`'s own material uses Unity's `GUI/Text Shader`, which is
+  `ZTest Always` — right for a HUD, wrong for a sign standing in the world. The
+  block now draws with a copy of that material on `GUI/3D Text Shader`, the same
+  fixed-function combine without that line, and turns off `DynamicText`'s
+  `autoSetFontMaterial` so it stops putting the shared one back.
+- Colour and opacity, which the shader swap above broke on the way past. The two
+  text shaders take the colour from different places: `DynamicText` bakes its own
+  into the mesh's vertex colours, which a Font's stock material reads, while
+  `GUI/3D Text Shader` has no `COLOR` vertex input at all and takes the whole
+  colour from its `_Color` uniform. The block writes both now.
+- Two smaller things the same change settles: the block was writing a `_TintColor`
+  that neither text shader has, so that write did nothing; and it was writing it to
+  the **shared** font material, which every other Text block using the same font
+  also draws with.
+
 **Added**
 
 - The **Text block** takes a key. **Activate** shows or hides the text, **Toggle**
@@ -39,6 +57,10 @@
   **Start** and **End** along the cone (spot) or a **Volume X/Y/Z** box
   (directional). On the entity the same settings sit under a **Shafts** toggle on
   the SETTINGS tab. A point light has no beam to draw, so neither offers it one.
+
+  **Stop Preview** hides the beam in the build menu without touching what a run
+  does. Off by default, so shafts show while building; on for a machine with
+  several lit lamps, where the build area otherwise pays simulation-level cost.
 
   Nothing extra has to be wired up to animate them: LightShafts reads the light's
   own intensity, colour, cone angle and range every frame, so the strobe pattern

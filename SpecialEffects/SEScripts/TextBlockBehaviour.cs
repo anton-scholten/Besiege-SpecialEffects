@@ -15,6 +15,12 @@ namespace SpecialEffectsMod
         // visual controller is not ready on frame zero.
         private const int HideVisualsFrame = 3;
 
+        // Unity's depth-testing text shader. A Font's own material uses
+        // "GUI/Text Shader", which is ZTest Always -- fine for a HUD, wrong for a
+        // sign standing in the world, where it draws over everything in front of
+        // it. This one is the same fixed-function combine without that line.
+        private const string TextShader = "GUI/3D Text Shader";
+
         private ModAssetBundle fontBundle;
         private IDictionary<string, Font> fontDict = new Dictionary<string, Font>();
         private IDictionary<string, FontStyle> fontStyleDict = new Dictionary<string, FontStyle>();
@@ -23,6 +29,8 @@ namespace SpecialEffectsMod
 
         private GameObject textObject;
         private DynamicText textComponent;
+        private MeshRenderer textRenderer;
+        private Material textMaterial;
 
         private KeyReader activate;
         private MText displayText;
@@ -64,6 +72,7 @@ namespace SpecialEffectsMod
             startShown = AddToggle("Start Shown", "StartShownKey", true);
             collider = AddToggle("Collider", "DisplayTextCollider", true);
 
+            ApplyFont();
             fontMenu.ValueChanged += FontChanged;
             fontStyleMenu.ValueChanged += FontStyleChanged;
             displayText.TextChanged += TextChanged;
@@ -89,11 +98,37 @@ namespace SpecialEffectsMod
             textComponent = Attach.Component<DynamicText>(textObject);
             textComponent.alignment = TextAlignment.Center;
             textComponent.anchor = DynamicTextAnchor.MiddleCenter;
+            textRenderer = Attach.Component<MeshRenderer>(textObject);
         }
 
         private void FontChanged(int value)
         {
-            textComponent.font = fontDict[fontMenu.Selection];
+            ApplyFont();
+        }
+
+        // The font, and a material of our own to draw it with.
+        //
+        // DynamicText otherwise assigns the Font's shared material, which is both
+        // ZTest Always and shared with every other block using that font. A copy
+        // keeps the atlas and every other property and takes the depth-testing
+        // shader; the colour rides in the mesh's vertex colours either way, which
+        // is what "combine primary, texture * primary" reads.
+        private void ApplyFont()
+        {
+            Font font = fontDict[fontMenu.Selection];
+            textComponent.font = font;
+
+            Shader shader = Shader.Find(TextShader);
+            if (shader == null) return;
+
+            textComponent.autoSetFontMaterial = false;
+            if (textMaterial != null) Destroy(textMaterial);
+            textMaterial = new Material(font.material);
+            textMaterial.shader = shader;
+            textRenderer.sharedMaterial = textMaterial;
+
+            // The new material carries the font material's _Color, not ours.
+            ApplyColor();
         }
 
         private void FontStyleChanged(int value)
@@ -126,15 +161,20 @@ namespace SpecialEffectsMod
             textComponent.letterSpacing = value;
         }
 
-        // Colour and opacity are one setting to DynamicText, so both sliders land
-        // here. The font's material needs the tint too: the mesh colour alone does
-        // not reach the glyph shader.
+        // Colour and opacity are one setting, and it has to be written twice
+        // because the two text shaders take it from different places.
+        //
+        // DynamicText bakes its own `color` into the mesh's vertex colours, which
+        // is what a Font's stock material reads. GUI/3D Text Shader does not: its
+        // vertex program declares only POSITION and TEXCOORD0 -- no COLOR input --
+        // and takes the whole colour from the _Color uniform instead. Writing both
+        // does not double-tint, because neither shader reads the other's source.
         private void ApplyColor()
         {
             Color col = textColor.Value;
             Color tint = new Color(col.r, col.g, col.b, textOpacity.Value);
             textComponent.color = tint;
-            textComponent.font.material.SetColor("_TintColor", tint);
+            if (textMaterial != null) textMaterial.SetColor("_Color", tint);
         }
 
         // Toggle on: each press flips the text. Toggle off: the key inverts the
@@ -186,6 +226,11 @@ namespace SpecialEffectsMod
         public override void OnSimulateStart()
         {
             shown = startShown.IsActive;
+        }
+
+        private void OnDestroy()
+        {
+            if (textMaterial != null) Destroy(textMaterial);
         }
     }
 }

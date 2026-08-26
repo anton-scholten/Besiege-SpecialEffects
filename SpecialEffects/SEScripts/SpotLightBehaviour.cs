@@ -84,6 +84,7 @@ namespace SpecialEffectsMod
 
         private MToggle shaftsToggle;
         private MToggle shaftShadows;
+        private MToggle stopPreview;
         private MSlider shaftBrightness;
         private MSlider shaftFade;
         private MSlider shaftStart;
@@ -168,6 +169,7 @@ namespace SpecialEffectsMod
             // reveals, or it slides down the panel when turned on.
             shaftsToggle = AddToggle("Activate", "ShaftsModeKey", false);
             shaftShadows = AddToggle("Moving Shadows", "ShaftShadowsKey", true);
+            stopPreview = AddToggle("Stop Preview", "ShaftStopPreviewKey", false);
             shaftBrightness = AddSlider("Brightness", "ShaftBrightnessKey", 3f, 0f, 20f);
             shaftFade = AddSlider("Fade", "ShaftFadeKey", 0.5f, 0f, 20f);
             shaftStart = AddSlider("Start", "ShaftStartKey", 0f, 0f, 1f);
@@ -308,7 +310,7 @@ namespace SpecialEffectsMod
             bool on = onPage && isActive && possible;
 
             shaftsToggle.DisplayInMapper = onPage && possible;
-            Controls.Show(on, shaftShadows, shaftBrightness, shaftFade);
+            Controls.Show(on, shaftShadows, stopPreview, shaftBrightness, shaftFade);
             Controls.Show(on && type != LightType.Directional, shaftStart, shaftEnd);
             Controls.Show(on && type == LightType.Directional,
                 shaftVolumeX, shaftVolumeY, shaftVolumeZ);
@@ -403,7 +405,7 @@ namespace SpecialEffectsMod
                 sourceLight.enabled = false;
 
             UpdateLens();
-            UpdateShafts();
+            UpdateShafts(false);
         }
 
         // Lit in the build menu too, so the colour, the strobe and the shafts can
@@ -431,7 +433,7 @@ namespace SpecialEffectsMod
             }
 
             UpdateLens();
-            UpdateShafts();
+            UpdateShafts(true);
         }
 
         // One frame of the animated settings. `live` re-reads the sliders every
@@ -484,11 +486,16 @@ namespace SpecialEffectsMod
         // Visible beams through the air. LightShafts reads the light's own
         // intensity, colour, cone angle and range every frame, so the strobe and
         // the Auto sliders drive the shafts too with nothing wired here.
-        private void UpdateShafts()
+        //
+        // `building` is the build menu's preview, which Stop Preview turns off --
+        // a shaft costs an extra render of the scene, and a machine being built
+        // from several lit lamps is the worst case for it.
+        private void UpdateShafts(bool building)
         {
             bool on = shaftsToggle.IsActive
                 && sourceLight.enabled
-                && sourceLight.type != LightType.Point;
+                && sourceLight.type != LightType.Point
+                && !(building && stopPreview.IsActive);
 
             if (on)
                 Shafts.Set(shafts, sourceLight.type, shaftBrightness.Value, shaftFade.Value,

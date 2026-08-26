@@ -67,6 +67,7 @@ in it.
 | --- | --- |
 | Activate | Draws the beam. A point light gets nothing — there is no beam to draw |
 | Moving Shadows | How often the shadows in the beam are worked out — below |
+| Stop Preview | Hides the beam in the build menu only. Off by default, so you can see it while building |
 | Brightness | How strong the beam looks |
 | Fade | How fast it thins along its length. `0` is as even as the light itself |
 | Start / End | Where along the cone it is drawn, `0` to `1`. Start at `0` reaches the lamp |
@@ -161,8 +162,9 @@ Writes a line of text in the world, using the fonts in the mod's asset bundle.
 | Letter Spacing | Tighter or looser, `-1` to `1` |
 | Collider | Off makes it decoration: no collisions, no mass |
 
-The block's own mesh hides itself once you start simulating, so only the text is
-left. Back in the build menu the text always shows, whatever the run left it as.
+The text is depth-tested, so a block in front of it hides it. The block's own mesh
+hides itself once you start simulating, so only the text is left — and the key only
+hides the text for the run, never in the build menu.
 
 ## Variables
 
