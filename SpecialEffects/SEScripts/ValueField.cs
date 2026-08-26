@@ -48,9 +48,13 @@ namespace SpecialEffectsMod
             // "type here".
             if (!Steady(click)) return;
 
-            // Only when it is not already focused: activating a field that is
-            // resets its caret at the end of the frame, over anything set here.
-            if (!field.isFocused) field.ActivateInputField();
+            // Not activated here. The sheet handles neither pointer-down nor
+            // selection, so both reach the field on their own -- which is what puts
+            // the caret where the pointer is. Activating it as well queues a second
+            // activation that lands at the end of the frame and drags the caret
+            // back to the start. Watched instead, and only stepped in on if the
+            // field somehow has not taken focus by itself.
+            waiting = Patience;
             if (click.clickCount >= 2) selecting = Insist;
         }
 
@@ -62,17 +66,30 @@ namespace SpecialEffectsMod
         // LateUpdate, and which of the two runs first is not ours to decide.
         private const int Insist = 3;
 
+        // Frames a click is given to focus the field by itself before this does it.
+        private const int Patience = 2;
+
         private int selecting;
+        private int waiting;
 
         private void LateUpdate()
         {
-            if (selecting <= 0 || field == null) return;
-            if (!field.isFocused) return;
+            if (field == null) return;
 
+            if (waiting > 0)
+            {
+                waiting--;
+                if (waiting == 0 && !field.isFocused) field.ActivateInputField();
+            }
+
+            if (selecting <= 0 || !field.isFocused) return;
+
+            // Anchor and focus, and nothing else. `caretPosition` looks like the
+            // third thing to set and is not: its setter writes both ends at once,
+            // so it collapses the selection that was just made.
             selecting--;
             field.selectionAnchorPosition = 0;
             field.selectionFocusPosition = field.text.Length;
-            field.caretPosition = field.text.Length;
         }
     }
 }

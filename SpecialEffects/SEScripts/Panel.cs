@@ -609,7 +609,11 @@ namespace SpecialEffectsMod
             cell.Colour = colour;
             cell.Box = MakeInput(x, y, w);
             if (cell.Box == null) return cell;
-            if (colour) cell.Swatch = Stroke(cell.Box);
+            if (colour)
+            {
+                cell.Swatch = Stroke(cell.Box);
+                Hexed(cell.Box);
+            }
 
             cell.Box.onEndEdit.AddListener(delegate(string typed) { Entered(cell, typed); });
 
@@ -632,8 +636,15 @@ namespace SpecialEffectsMod
             return cell;
         }
 
-        private const float StrokeInset = 2f;
+        // The stroke sits on the box's own edge -- flush with it, and no further
+        // out than that -- which leaves the inside clear for a value at the same
+        // size as every other one.
+        private const float StrokeInset = 0f;
         private const float TextPad = 7f;
+
+        // The hash in front of a colour, and the room the six characters have.
+        private const float HashWidth = 10f;
+        private const float HashPad = 4f;
 
         // The colour as a stroke round the inside edge rather than a block beside
         // the value, for a box too narrow to give any of its width away. The nine
@@ -663,6 +674,68 @@ namespace SpecialEffectsMod
             image.fillCenter = false;
             image.raycastTarget = false;
             return image;
+        }
+
+        // A colour field, the way Besiege's own are: a hash that is not part of the
+        // value, and six characters that are.
+        //
+        // The hash is a label of its own rather than the first character of the
+        // text, so it cannot be selected, typed over or backspaced away, and it
+        // does not shift as the value is edited.
+        private static void Hexed(UnityEngine.UI.InputField field)
+        {
+            if (field == null) return;
+
+            UnityEngine.UI.Text label = field.textComponent;
+            Beside(label);
+            Beside(field.placeholder as UnityEngine.UI.Text);
+
+            if (label != null)
+            {
+                GameObject go = new GameObject("Hash");
+                go.transform.SetParent(field.transform, false);
+
+                RectTransform rect = go.AddComponent<RectTransform>();
+                rect.anchorMin = new Vector2(0f, 0f);
+                rect.anchorMax = new Vector2(0f, 1f);
+                rect.pivot = new Vector2(0f, 0.5f);
+                rect.sizeDelta = new Vector2(HashWidth, 0f);
+                rect.anchoredPosition = new Vector2(HashPad, 0f);
+
+                UnityEngine.UI.Text hash = go.AddComponent<UnityEngine.UI.Text>();
+                hash.font = label.font;
+                hash.fontSize = label.fontSize;
+                hash.color = label.color;
+                hash.alignment = TextAnchor.MiddleLeft;
+                hash.horizontalOverflow = HorizontalWrapMode.Overflow;
+                hash.verticalOverflow = VerticalWrapMode.Overflow;
+                hash.text = "#";
+                hash.raycastTarget = false;
+            }
+
+            // Six hex characters and nothing else. Three are allowed too: Unity
+            // reads #ABC as shorthand, so a short answer is still an answer.
+            field.characterLimit = 6;
+            field.onValidateInput = Hex;
+        }
+
+        private static char Hex(string text, int index, char typed)
+        {
+            char up = char.ToUpper(typed);
+            bool known = (up >= '0' && up <= '9') || (up >= 'A' && up <= 'F');
+            return known ? up : '\0';
+        }
+
+        // Centred in what the hash leaves, so the value reads as the answer and the
+        // hash as the label it is.
+        private static void Beside(UnityEngine.UI.Text label)
+        {
+            if (label == null) return;
+            label.alignment = TextAnchor.MiddleCenter;
+
+            RectTransform rect = label.rectTransform;
+            rect.offsetMin = new Vector2(HashPad + HashWidth, rect.offsetMin.y);
+            rect.offsetMax = new Vector2(-HashPad, rect.offsetMax.y);
         }
 
         // Centred, with the whole box to itself.
@@ -736,7 +809,7 @@ namespace SpecialEffectsMod
             {
                 MColourSlider colour = cell.Bound.Colour;
                 Color parsed;
-                if (colour == null || !ColorUtility.TryParseHtmlString(typed, out parsed))
+                if (colour == null || !ColorUtility.TryParseHtmlString("#" + typed, out parsed))
                 {
                     Show(cell);
                     return;
@@ -818,7 +891,7 @@ namespace SpecialEffectsMod
             if (cell.Colour)
             {
                 MColourSlider colour = cell.Bound.Colour;
-                if (colour != null) cell.Box.text = "#" + ColorUtility.ToHtmlStringRGB(colour.Value);
+                if (colour != null) cell.Box.text = ColorUtility.ToHtmlStringRGB(colour.Value);
                 Tint(cell);
                 return;
             }
