@@ -13,6 +13,19 @@
 
 **Fixed**
 
+- **The Spot Light's own shadows only worked on three of its four lenses.** With
+  the `Normal` lens the light's shadow strength was pinned to zero, so nothing
+  standing in the beam was thrown onto what was behind it -- the shafts cut
+  silhouettes but the surfaces stayed flatly lit. The block's own geometry is the
+  reason: the housing runs from the light out to the front face and the lens sits
+  at 0.963 forward of it, so both are the nearest thing the light sees and both
+  blacked out the whole beam. The light's shadow near plane is now clipped just
+  past the front of the block, which drops them from *this* light's shadowmap
+  while leaving them casting from every other light in the scene -- something
+  switching their shadow casting off would not have allowed. All four lenses
+  shadow alike now, and the three lens branches no longer each set the strength
+  for themselves.
+
 - The Glass block's pattern **left the pane invisible** if it was switched off on
   one of its gaps: the preview stopped stepping without putting the pane back.
 

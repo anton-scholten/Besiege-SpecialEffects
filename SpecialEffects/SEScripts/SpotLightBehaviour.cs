@@ -26,6 +26,15 @@ namespace SpecialEffectsMod
         private const int LensSphere = 2;
         private const int LensBox = 3;
 
+        // Clips the light's own shadowmap just past the front of the block. The
+        // housing runs from the light out to z = 1 (SpotLight.xml) and the flat
+        // lens sits at 0.963, so both are the nearest thing the light sees and
+        // both would black out the whole beam. Clipping drops them from *this*
+        // light's shadowmap only -- they still cast from every other light in the
+        // scene, which switching their shadow casting off would not have allowed.
+        // The margin over 1 is so the front rim does not graze the plane.
+        private const float ShadowNearPlane = 1.1f;
+
         // Frames of simulation to wait before the startup work below: the block's
         // joint and visual controller are not settled on frame zero.
         private const int StartFrame = 3;
@@ -426,8 +435,7 @@ namespace SpecialEffectsMod
                 sourceLight.type = lightModesDict[lightTypes.Selection];
                 sourceLight.renderMode = illuminationTypeDict[illuminationType.Selection];
                 sourceLight.range = range.Value;
-                sourceLight.shadows = LightShadows.Soft;
-                sourceLight.shadowStrength = textureMenu.Value == LensNormal ? 0f : 1f;
+                SetShadows();
                 sequence = patternSequence.Value;
                 Animate(true);
             }
@@ -546,7 +554,6 @@ namespace SpecialEffectsMod
                     VisualController.SetVisible();
                     BlockMaterial.shader = GameMaterials.Shaders.Blocks.Main;
                     ShapeLens(LensNormal);
-                    sourceLight.shadowStrength = 0f;
                     break;
                 // Only the drawing changes. These three used to make the block
                 // weightless and stop it colliding, which is right for a piece of
@@ -557,16 +564,15 @@ namespace SpecialEffectsMod
                     Rigidbody.detectCollisions = true;
                     VisualController.SetInvisible();
                     lightLens.SetActive(false);
-                    sourceLight.shadowStrength = 1f;
                     break;
                 default:
                     Rigidbody.detectCollisions = true;
                     VisualController.SetInvisible();
                     ShapeLens(textureMenu.Value);
-                    sourceLight.shadowStrength = 1f;
                     break;
             }
 
+            SetShadows();
             TintLensFromSliders();
 
             sourceLight.type = lightModesDict[lightTypes.Selection];
@@ -581,8 +587,6 @@ namespace SpecialEffectsMod
             currentConeAngle = coneAngleDefault.Value;
             sourceLight.spotAngle = currentConeAngle;
 
-            sourceLight.shadowResolution = LightShadowResolution.FromQualitySettings;
-            sourceLight.shadows = LightShadows.Soft;
             sourceLight.range = range.Value;
 
             sequence = patternSequence.Value;
@@ -592,6 +596,16 @@ namespace SpecialEffectsMod
             ConfigurableJoint joint = GetComponent<ConfigurableJoint>();
             joint.breakForce = JointBreakForce;
             joint.breakTorque = JointBreakForce;
+        }
+
+        // Shadows cast by the light itself -- not the silhouettes cut into the
+        // shafts, which LightShafts renders separately.
+        private void SetShadows()
+        {
+            sourceLight.shadows = LightShadows.Soft;
+            sourceLight.shadowResolution = LightShadowResolution.FromQualitySettings;
+            sourceLight.shadowStrength = 1f;
+            sourceLight.shadowNearPlane = ShadowNearPlane;
         }
 
         private bool IsLit()

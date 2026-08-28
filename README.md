@@ -48,10 +48,16 @@ between six pages of settings.
 | Toggle | Off: hold the key. On: press once on, press again off |
 | Range | How far the light reaches |
 | Spot / Directional / Point | Light type |
-| Pixel / Vertex / Auto | Illumination quality |
+| Pixel / Vertex / Auto | Illumination quality. Only a `Pixel` light casts shadows; `Auto` may demote it to `Vertex` once several lamps are lit |
 | Normal / Hidden / Sphere / Box | The lens. `Hidden` makes the block itself see-through, the other two swap the flat lens for a glowing shape. All four stay solid and keep their attachment points |
 | TimeScale | Whether the animated settings follow the game's time scale |
 | Sync | On, every lamp set the same way sweeps together, in the build menu as well as in a run. Off, each one starts somewhere of its own in the sweep |
+
+The light casts real shadows: whatever stands in the beam is thrown onto what is
+behind it, whichever lens is chosen. That costs one extra rendering of the scene
+per lit lamp -- far cheaper than **Shafts** below, but not free, and a `Point`
+light pays it six times over. The game's own shadow distance and quality
+settings still apply.
 
 **Brightness**, **Cone Angle** and **Color** are a page each, and all three work
 the same way: one value, plus an **Auto** switch that *swaps* it for a min, a max
