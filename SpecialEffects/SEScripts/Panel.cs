@@ -35,7 +35,7 @@ namespace SpecialEffectsMod
 
         // The window scrolls, so it never has to be as tall as its contents: it
         // takes what is under the mapper, up to this.
-        private const float MaxHeight = 620f;
+        private const float MaxHeight = 640f;
         private const float MinHeight = 180f;
 
         private static readonly Vector2 Reference = new Vector2(1920f, 1080f);
@@ -43,7 +43,7 @@ namespace SpecialEffectsMod
         private static readonly Color RuleInk = new Color(0.55f, 0.62f, 0.72f, 0.30f);
 
         private const float RuleHeight = 2f;
-        private const float RuleGap = 5f;
+        private const float RuleGap = 3f;
 
         // The panel gave up, so the stock mapper is the only way to set the block
         // and has to keep its controls.
@@ -264,14 +264,7 @@ namespace SpecialEffectsMod
             Label(Caption(slider), Margin, y, LabelWidth, TextAnchor.MiddleLeft);
             UnityEngine.UI.Slider track = MakeSlider(TrackX, y, TrackW, slider.Min, slider.Max);
             Cellar cell = Cell(TrackX + TrackW + RowGap, y, ValueWidth, bond, false);
-            cell.Track = track;
-            if (shade) cell.Swatch = Stroke(cell.Box);
-
-            if (track != null)
-            {
-                Cellar shown = cell;
-                track.onValueChanged.AddListener(delegate(float v) { Dragged(shown, v); });
-            }
+            Couple(cell, track, shade);
 
             bars.Add(bond); tracks.Add(track);
             y += RowHeight + RowGap;
@@ -523,18 +516,24 @@ namespace SpecialEffectsMod
             else
             {
                 cell = Cell(x + trackW + RowGap, TinyHeight, ValueWidth, value, false);
-                cell.Track = track;
-                if (shade) cell.Swatch = Stroke(cell.Box);
-                if (track != null)
-                {
-                    Cellar shown = cell;
-                    track.onValueChanged.AddListener(delegate(float v) { Dragged(shown, v); });
-                }
+                Couple(cell, track, shade);
                 bars.Add(value); tracks.Add(track);
             }
 
             if (track != null) group.Plain.Add(track.gameObject);
             if (cell.Box != null) group.Plain.Add(cell.Box.gameObject);
+        }
+
+        // Ties a value box to the slider beside it: the box follows the track as it
+        // is dragged, and takes the edge preview if the row shows one.
+        private void Couple(Cellar cell, UnityEngine.UI.Slider track, bool shade)
+        {
+            cell.Track = track;
+            if (shade) cell.Swatch = Stroke(cell.Box);
+            if (track == null) return;
+
+            Cellar shown = cell;
+            track.onValueChanged.AddListener(delegate(float v) { Dragged(shown, v); });
         }
 
         // The boxes that replace the one value, with their names above them, shown
@@ -957,13 +956,26 @@ namespace SpecialEffectsMod
             Close();
         }
 
+        // The sequence the Glass block and the Text block share, laid out the same
+        // way in both -- see Pattern, which is the settings behind it.
+        protected void PatternSection(ref float y)
+        {
+            Section(ref y, "PatternModeKey", "PATTERN");
+            Field(ref y, "SequenceKey");
+            Bar(ref y, "PatternSpeedKey");
+            Switches(ref y, "PatternAffectsTransparencyKey", "PatternAffectsColorKey",
+                "TimeDependentEffectsKey");
+            EndSection();
+        }
+
         // A run of rows that only means anything while a menu stands at one value
         // -- the shaft volume, which only a directional light has. Taken out of the
         // panel altogether otherwise, and the rows below closed up over the gap.
         //
-        // Shown or hidden, never dimmed: a control that cannot be used is better
-        // gone than sitting there greyed, and the menu that governs it is a few
-        // rows up where the reason is plain.
+        // A control the block cannot use at all is better gone than sitting there
+        // greyed, and the menu that governs it is a few rows up where the reason is
+        // plain. It still dims with the section around it, which is a different
+        // question -- see Fold.Kept.
         protected void OnlyWhen(ref float y, string menuKey, int wanted)
         {
             Bond bond = Bind<MMenu>(menuKey);
@@ -1032,8 +1044,8 @@ namespace SpecialEffectsMod
         {
             public Bond Bound;
 
-            // A section is gated on a toggle; a group inside one can instead be
-            // gated on a menu standing at one particular value, and such a group is
+            // A section is gated on a toggle and dims its rows; a group inside one
+            // is instead gated on a menu standing at one particular value, and is
             // taken out of the panel rather than dimmed.
             public bool ByMenu;
             public bool Collapses;
@@ -1043,10 +1055,17 @@ namespace SpecialEffectsMod
 
             public UnityEngine.UI.Toggle Switch;
 
-            // Sections nest, and a group inside a section that is off stays off
-            // however its own gate stands.
+            // Sections nest, and a group inside a section that is off is dimmed
+            // with it however its own gate stands.
             public Fold Parent;
             public bool Lit;
+
+            // Whether the group is in the panel at all, which is not the same
+            // question. A section that is off keeps its rows and dims them, so a
+            // collapsing group inside one goes only on its own gate -- otherwise
+            // switching the section off takes those rows away entirely while the
+            // ones beside them stay, greyed.
+            public bool Kept;
 
             public int From;
             public int To;
@@ -1079,8 +1098,12 @@ namespace SpecialEffectsMod
 
             bool on = own && (fold.Parent == null || fold.Parent.Lit);
             fold.Lit = on;
+            fold.Kept = (fold.Parent == null || fold.Parent.Kept)
+                     && (!fold.Collapses || own);
 
-            // Nothing to dim: it is either here and usable or not here at all.
+            // A collapsing group dims nothing itself: on its own gate it is not
+            // here at all, and where it is, the section around it already spans
+            // these rows and has just dimmed them.
             if (fold.Collapses) return;
 
             for (int i = fold.From; i < fold.To && i < host.childCount; i++)
@@ -1740,13 +1763,7 @@ namespace SpecialEffectsMod
 
         private void Place(GameObject go, float x, float y, float w, float h)
         {
-            RectTransform rect = go.GetComponent<RectTransform>();
-            if (rect == null) return;
-            rect.anchorMin = new Vector2(0f, 1f);
-            rect.anchorMax = new Vector2(0f, 1f);
-            rect.pivot = new Vector2(0f, 1f);
-            rect.sizeDelta = new Vector2(w, h);
-            rect.anchoredPosition = new Vector2(x, -y);
+            UIF.Fit(go.GetComponent<RectTransform>(), x, y, w, h);
         }
 
         // ---- writing back ----------------------------------------------------
@@ -1890,7 +1907,7 @@ namespace SpecialEffectsMod
 
             int mark = 0;
             for (int i = 0; i < folds.Count && i < 31; i++)
-                if (folds[i].Collapses && !folds[i].Lit) mark |= 1 << i;
+                if (folds[i].Collapses && !folds[i].Kept) mark |= 1 << i;
             if (mark == collapsed) return;
             collapsed = mark;
 
@@ -1898,7 +1915,7 @@ namespace SpecialEffectsMod
             for (int f = 0; f < folds.Count; f++)
             {
                 Fold fold = folds[f];
-                if (!fold.Collapses || fold.Lit) continue;
+                if (!fold.Collapses || fold.Kept) continue;
                 for (int i = fold.From; i < fold.To && i < gone.Length; i++) gone[i] = true;
             }
 
@@ -1911,7 +1928,7 @@ namespace SpecialEffectsMod
                     Fold fold = folds[f];
                     // A group inside a group that has already gone takes nothing
                     // more away: its rows were part of the outer one's height.
-                    if (fold.Collapses && !fold.Lit && fold.From == i && !Buried(fold))
+                    if (fold.Collapses && !fold.Kept && fold.From == i && !Buried(fold))
                         shift += fold.Height;
                 }
 
@@ -1930,7 +1947,7 @@ namespace SpecialEffectsMod
         private static bool Buried(Fold fold)
         {
             for (Fold up = fold.Parent; up != null; up = up.Parent)
-                if (up.Collapses && !up.Lit) return true;
+                if (up.Collapses && !up.Kept) return true;
             return false;
         }
 

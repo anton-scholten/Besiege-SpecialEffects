@@ -59,6 +59,12 @@ per lit lamp -- far cheaper than **Shafts** below, but not free, and a `Point`
 light pays it six times over. The game's own shadow distance and quality
 settings still apply.
 
+Blocks take those shadows; **the terrain does not**. Levels are built on a Unity
+terrain, which draws with the engine's own splatmap shaders, and those light a
+surface from a second lamp without shadowing it. The ground is lit by the beam
+and nothing standing in the beam is drawn onto it. Nothing the mod can reach
+changes that short of replacing the terrain's material outright.
+
 **Brightness**, **Cone Angle** and **Color** are a page each, and all three work
 the same way: one value, plus an **Auto** switch that *swaps* it for a min, a max
 and a speed, and sweeps between them. Swaps, not adds — the fixed value does

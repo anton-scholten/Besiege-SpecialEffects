@@ -24,12 +24,7 @@ namespace SpecialEffectsMod
             Switches(ref y, "ToggleKey", "StartShownKey", "ColliderKey");
             Rule(ref y);
 
-            Section(ref y, "PatternModeKey", "PATTERN");
-            Field(ref y, "SequenceKey");
-            Bar(ref y, "PatternSpeedKey");
-            Switches(ref y, "PatternAffectsTransparencyKey", "PatternAffectsColorKey",
-                "TimeDependentEffectsKey");
-            EndSection();
+            PatternSection(ref y);
 
             return Complete() ? y : -1f;
         }

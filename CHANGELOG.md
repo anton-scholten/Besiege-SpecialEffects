@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+**Changed**
+
+- The Glass block and the Text block **share one pattern implementation**. The two
+  had drifted into holding the same six settings, the same Strobe and the same
+  walk, separately -- which is how the TimeScale bug below came to live in one of
+  them and not the other. `Pattern` owns the settings and the walk now; each block
+  keeps only what a character is worth to it and what a gap means.
+
 **Removed**
 
 - The per-run reset code in all four blocks. A simulation runs on a clone that is
@@ -12,6 +20,24 @@
   The 0.4.0 entry claiming this fixed a bug is withdrawn below.
 
 **Fixed**
+
+- **The Text block's TimeScale toggle did nothing during a run.** The time scale
+  the pattern is walked at was taken once at the start and never read again, so
+  slowing or pausing the game left the sequence running at full speed. The Glass
+  block re-read it every frame and was right; both do now.
+
+- **Switching Shafts off took the Start and End sliders out of the panel** while
+  leaving Brightness and Fade sitting there greyed. A section dims its rows and a
+  group inside one is taken away entirely, and the two were sharing a single
+  "lit" flag -- so a group inside a dimmed section inherited *gone* rather than
+  *greyed*. Presence and dimming are now separate questions: a collapsing group
+  goes on its own gate alone, and is dimmed with the section around it like
+  everything else.
+
+- **The Spot Light's panel scrolled for the sake of four pixels.** Laid out in
+  full it came to 624 against a 620 cap. The rules between sections are two
+  pixels tighter each and the cap is 640, so the whole panel fits without a
+  scrollbar for either a spot or a directional light.
 
 - **The Spot Light's own shadows only worked on three of its four lenses.** With
   the `Normal` lens the light's shadow strength was pinned to zero, so nothing

@@ -42,23 +42,12 @@ namespace SpecialEffectsMod
         private MToggle startShown;
         private MToggle collider;
 
-        private MToggle patternToggle;
-        private MText patternSequence;
-        private MSlider patternSpeed;
-        private MToggle timeDependentEffects;
-        private MToggle patternAffectsTransparency;
-        private MToggle patternAffectsColor;
+        private Pattern pattern;
 
         private bool hasStarted;
         private bool shown = true;
         private int startFrames;
-
-        private Strobe strobe = new Strobe();
-        private string sequence;
-        private float localTimePattern;
         private Color currentColor;
-        private Color stepFrom;
-        private Color stepTo;
 
         // What was last written to the material and the mesh. DynamicText rebuilds
         // its mesh when its colour is assigned, so a pattern writing the same
@@ -91,15 +80,9 @@ namespace SpecialEffectsMod
             startShown = AddToggle("Start Shown", "StartShownKey", true);
             collider = AddToggle("Collider", "DisplayTextCollider", true);
 
-            patternToggle = AddToggle("Pattern", "PatternModeKey", false);
-            patternSequence = AddText("Sequence", "SequenceKey", "-123--4-9");
-            patternSpeed = AddSliderUnclamped("Interval", "PatternSpeedKey", 0.25f, 0f, 5f);
-            timeDependentEffects = AddToggle("TimeScale", "TimeDependentEffectsKey", true);
-            patternAffectsTransparency = AddToggle("Opacity", "PatternAffectsTransparencyKey", true);
-            patternAffectsColor = AddToggle("Color", "PatternAffectsColorKey", false);
+            pattern = Pattern.Add(this, ReadSequenceColor);
 
             ApplyFont();
-            patternToggle.Toggled += ShowPatternControls;
             fontMenu.ValueChanged += FontChanged;
             fontStyleMenu.ValueChanged += FontStyleChanged;
             displayText.TextChanged += TextChanged;
@@ -126,13 +109,6 @@ namespace SpecialEffectsMod
             textComponent.alignment = TextAlignment.Center;
             textComponent.anchor = DynamicTextAnchor.MiddleCenter;
             textRenderer = Attach.Component<MeshRenderer>(textObject);
-        }
-
-        // The pattern controls only mean anything with the pattern running.
-        private void ShowPatternControls(bool isActive)
-        {
-            Controls.Show(isActive, patternSequence, patternSpeed, timeDependentEffects,
-                patternAffectsTransparency, patternAffectsColor);
         }
 
         private void FontChanged(int value)
@@ -241,7 +217,8 @@ namespace SpecialEffectsMod
             }
 
             currentColor = Steady();
-            if (patternToggle.IsActive) StepPattern();
+            pattern.Rescale();
+            if (pattern.Running) StepPattern();
             Paint(currentColor);
 
             if (textObject.activeSelf != shown) textObject.SetActive(shown);
@@ -255,58 +232,26 @@ namespace SpecialEffectsMod
             currentColor = Steady();
             shown = true;
 
-            if (patternToggle.IsActive)
+            if (pattern.Running)
             {
-                sequence = patternSequence.Value;
-                localTimePattern = timeDependentEffects.IsActive ? Time.timeScale : 1f;
+                pattern.Reread();
                 StepPattern();
             }
             else
             {
-                strobe.Reset();
+                pattern.Reset();
             }
 
             Paint(currentColor);
             if (textObject.activeSelf != shown) textObject.SetActive(shown);
         }
 
-        // The same sequence the Glass block walks. A step's two colours are read
-        // once, when the strobe rolls onto them.
+        // With neither Opacity nor Color ticked the pattern has no colour to write,
+        // so it blinks the text itself instead.
         private void StepPattern()
         {
-            bool restart;
-            float blend;
-            if (!strobe.Step(sequence, patternSpeed.Value * 100f / localTimePattern,
-                    out restart, out blend)) return;
-
-            if (Blinking)
-            {
-                bool lit = strobe.From != '-';
-                shown = startShown.IsActive ? lit : !lit;
-                return;
-            }
-
-            if (restart)
-            {
-                stepFrom = ReadSequenceColor(strobe.From);
-                stepTo = ReadSequenceColor(strobe.To);
-            }
-
-            Color step = Color.Lerp(stepFrom, stepTo, blend);
-            if (patternAffectsTransparency.IsActive) currentColor.a = step.a;
-            if (patternAffectsColor.IsActive)
-            {
-                currentColor.r = step.r;
-                currentColor.g = step.g;
-                currentColor.b = step.b;
-            }
-        }
-
-        // With neither Transparency nor Color ticked the pattern has no colour to
-        // write, so it blinks the text itself instead.
-        private bool Blinking
-        {
-            get { return !patternAffectsTransparency.IsActive && !patternAffectsColor.IsActive; }
+            if (pattern.Walk(ref currentColor) && pattern.Blinking)
+                shown = startShown.IsActive ? pattern.Lit : !pattern.Lit;
         }
 
         // One character: '-' is a gap; `1`-`9` and `a`-`z` are a hue and a
@@ -355,11 +300,7 @@ namespace SpecialEffectsMod
         {
             shown = startShown.IsActive;
 
-            // A run starts where the pattern starts, not wherever the preview had
-            // got to.
-            strobe.Reset();
-            sequence = patternSequence.Value;
-            localTimePattern = 1f;
+            pattern.Restart();
         }
 
         private void OnDestroy()

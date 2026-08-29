@@ -124,6 +124,18 @@ namespace SpecialEffectsMod
         //
         // Destroyed rather than disabled, so SetSwell below can turn the rest of a
         // row's swells back on without bringing this one with them.
+        // Anchors a rect to its parent's top-left corner and puts it at x, y with y
+        // running downward, which is how both the panel and the chooser lay out.
+        public static void Fit(RectTransform rect, float x, float y, float w, float h)
+        {
+            if (rect == null) return;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.sizeDelta = new Vector2(w, h);
+            rect.anchoredPosition = new Vector2(x, -y);
+        }
+
         public static void NoSwell(GameObject control)
         {
             if (control == null) return;

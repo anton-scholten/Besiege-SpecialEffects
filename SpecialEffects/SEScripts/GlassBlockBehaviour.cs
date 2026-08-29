@@ -23,22 +23,11 @@ namespace SpecialEffectsMod
         private MToggle startShown;
         private MToggle disableCollider;
 
-        private MToggle patternToggle;
-        private MText patternSequence;
-        private MSlider patternSpeed;
-        private MToggle timeDependentEffects;
-        private MToggle patternAffectsTransparency;
-        private MToggle patternAffectsColor;
+        private Pattern pattern;
 
         private bool hasStarted;
         private bool wasActive = true;
-        private float localTimePattern;
-
-        private Strobe strobe = new Strobe();
-        private string sequence;
         private Color currentColor;
-        private Color stepFrom;
-        private Color stepTo;
 
         // Both the tint and the colour property are set on it, because which one
         // bites depends on which shader the Shader menu picked.
@@ -80,22 +69,9 @@ namespace SpecialEffectsMod
             startShown = AddToggle("Start shown", "StartShownKey", true);
             disableCollider = AddToggle("Collider", "ColliderKey", false);
 
-            patternToggle = AddToggle("Pattern", "PatternModeKey", false);
-            patternSequence = AddText("Sequence", "SequenceKey", "-123--4-9");
-            patternSpeed = AddSliderUnclamped("Interval", "PatternSpeedKey", 0.25f, 0f, 5f);
-            timeDependentEffects = AddToggle("TimeScale", "TimeDependentEffectsKey", true);
-            patternAffectsTransparency = AddToggle("Opacity", "PatternAffectsTransparencyKey", true);
-            patternAffectsColor = AddToggle("Color", "PatternAffectsColorKey", false);
+            pattern = Pattern.Add(this, ReadSequenceColor);
 
-            patternToggle.Toggled += ShowPatternControls;
             shapeMenu.ValueChanged += ShapeChanged;
-        }
-
-        // The pattern controls only mean anything with the pattern running.
-        private void ShowPatternControls(bool isActive)
-        {
-            Controls.Show(isActive, patternSequence, patternSpeed, timeDependentEffects,
-                patternAffectsTransparency, patternAffectsColor);
         }
 
         private void ShapeChanged(int value)
@@ -114,15 +90,14 @@ namespace SpecialEffectsMod
             Color col = colorSlider.Value;
             currentColor = new Color(col.r, col.g, col.b, transparency.Value);
 
-            if (patternToggle.IsActive)
+            if (pattern.Running)
             {
-                sequence = patternSequence.Value;
-                localTimePattern = timeDependentEffects.IsActive ? Time.timeScale : 1f;
+                pattern.Reread();
                 StepPattern();
             }
             else
             {
-                strobe.Reset();
+                pattern.Reset();
                 // Or a pattern switched off on one of its gaps leaves the pane
                 // invisible for the rest of the build.
                 if (!shown) { shown = true; SetVisible(true); }
@@ -140,8 +115,8 @@ namespace SpecialEffectsMod
             // no visibility switching, no material writes.
             if (transparency.Value <= 0f) return;
 
-            localTimePattern = timeDependentEffects.IsActive ? Time.timeScale : 1f;
-            if (patternToggle.IsActive) StepPattern();
+            pattern.Rescale();
+            if (pattern.Running) StepPattern();
 
             activate.Poll();
             if (activate.Pressed) ToggleVisibility();
@@ -156,11 +131,8 @@ namespace SpecialEffectsMod
             hasStarted = true;
             ApplyShader();
 
-            // A run starts where the pattern starts, not wherever the preview had
-            // got to.
-            strobe.Reset();
+            pattern.Restart();
             shown = true;
-            sequence = patternSequence.Value;
 
             Color col = colorSlider.Value;
             currentColor = new Color(col.r, col.g, col.b, transparency.Value);
@@ -180,58 +152,20 @@ namespace SpecialEffectsMod
             }
         }
 
-        // A step's two colours are read once, when the strobe rolls onto them.
         private void StepPattern()
         {
-            bool restart;
-            float blend;
-            if (!strobe.Step(sequence, patternSpeed.Value * 100f / localTimePattern,
-                    out restart, out blend)) return;
-
-            if (Blinking)
-            {
-                BlinkPane();
-                return;
-            }
-
-            if (restart)
-            {
-                stepFrom = ReadSequenceColor(strobe.From);
-                stepTo = ReadSequenceColor(strobe.To);
-            }
-
-            ApplyPatternColor(Color.Lerp(stepFrom, stepTo, blend));
+            if (pattern.Walk(ref currentColor) && pattern.Blinking) BlinkPane();
         }
 
-        // Two separate toggles, so a pattern can blink the solidity while the
-        // colour slider still rules the hue, or the other way round. With neither
-        // ticked the pattern has nothing to write, so it blinks the pane itself
-        // instead -- see BlinkPane.
-        private void ApplyPatternColor(Color col)
-        {
-            if (patternAffectsTransparency.IsActive) currentColor.a = col.a;
-            if (patternAffectsColor.IsActive)
-            {
-                currentColor.r = col.r;
-                currentColor.g = col.g;
-                currentColor.b = col.b;
-            }
-        }
-
-        private bool Blinking
-        {
-            get { return !patternAffectsTransparency.IsActive && !patternAffectsColor.IsActive; }
-        }
-
-        // With neither Transparency nor Color ticked, a step is simply on or off:
-        // a gap hides the pane and anything else shows it, and Start shown swaps
-        // the two. Kept rather than assigned every frame -- the visual controller
-        // does real work, and a pattern only changes on a step boundary.
+        // With neither Opacity nor Color ticked, a step is simply on or off: a gap
+        // hides the pane and anything else shows it, and Start shown swaps the two.
+        // Kept rather than assigned every frame -- the visual controller does real
+        // work, and a pattern only changes on a step boundary.
         private bool shown = true;
 
         private void BlinkPane()
         {
-            bool lit = strobe.From != '-';
+            bool lit = pattern.Lit;
             if (Inverse) lit = !lit;
             if (shown == lit) return;
             shown = lit;
@@ -293,7 +227,7 @@ namespace SpecialEffectsMod
             {
                 SetVisible(Inverse);
             }
-            else if (patternToggle.IsActive)
+            else if (pattern.Running)
             {
                 SetVisible(!Inverse);
             }

@@ -2,13 +2,13 @@ using UnityEngine;
 
 namespace SpecialEffectsMod
 {
-    // The strobe the Spot Light and the Glass block both run: a string of
-    // characters walked one every Interval seconds, with the frames in between
-    // blending towards the next character.
+    // A string of characters walked one every Interval seconds, with the frames in
+    // between blending towards the next character. The Spot Light runs one of these
+    // directly; the Glass and Text blocks share one through Pattern.
     //
-    // This owns the walking only. What a character means -- a brightness and a
-    // cone angle for one block, a colour and an alpha for the other -- is the
-    // block's own business, and the two do not agree on it.
+    // This owns the walking only. What a character means -- a brightness and a cone
+    // angle for the lamp, a colour and an alpha for the panes -- is the block's own
+    // business, and they do not agree on it.
     public class Strobe
     {
         private const char Gap = '-';

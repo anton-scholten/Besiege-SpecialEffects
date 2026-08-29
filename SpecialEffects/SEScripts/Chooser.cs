@@ -69,7 +69,7 @@ namespace SpecialEffectsMod
         {
             GameObject go = new GameObject("Chooser");
             go.transform.SetParent(host, false);
-            Fit(go.AddComponent<RectTransform>(), x, y, w, h);
+            UIF.Fit(go.AddComponent<RectTransform>(), x, y, w, h);
 
             Chooser self = go.AddComponent<Chooser>();
             self.root = root;
@@ -126,7 +126,7 @@ namespace SpecialEffectsMod
         private void Arrow(Transform parent, string glyph, float x, float h, int step)
         {
             GameObject go = Plate(parent, "Arrow", FaceInk);
-            Fit(go.GetComponent<RectTransform>(), x, 0f, ArrowWidth, h);
+            UIF.Fit(go.GetComponent<RectTransform>(), x, 0f, ArrowWidth, h);
             Grow(go, Word(go, glyph, TextAnchor.MiddleCenter), ArrowGrown);
             int by = step;
             Press(go).onClick.AddListener(delegate { Step(by); });
@@ -136,7 +136,7 @@ namespace SpecialEffectsMod
         {
             GameObject go = Plate(parent, "Face", FaceInk);
             faceRect = go.GetComponent<RectTransform>();
-            Fit(faceRect, x, 0f, w, h);
+            UIF.Fit(faceRect, x, 0f, w, h);
             caption = Word(go, "", TextAnchor.MiddleCenter);
             Grow(go, caption, FaceGrown);
             Press(go).onClick.AddListener(Flip);
@@ -352,15 +352,6 @@ namespace SpecialEffectsMod
         }
 
         // ---- scraps ----------------------------------------------------------
-
-        private static void Fit(RectTransform rect, float x, float y, float w, float h)
-        {
-            rect.anchorMin = new Vector2(0f, 1f);
-            rect.anchorMax = new Vector2(0f, 1f);
-            rect.pivot = new Vector2(0f, 1f);
-            rect.sizeDelta = new Vector2(w, h);
-            rect.anchoredPosition = new Vector2(x, -y);
-        }
 
         private static GameObject Plate(Transform parent, string name, Color colour)
         {
