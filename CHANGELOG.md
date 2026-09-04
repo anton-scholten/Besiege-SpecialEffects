@@ -39,6 +39,26 @@
 
 **Fixed**
 
+- **The Text block's text shimmered as you zoomed, drifted off its block a long
+  way from the origin, and went blocky at the extremes.** All three are the same
+  fault. `DynamicText` rasterises its glyphs at a pixel size worked out from the
+  camera it is handed and helps itself to `Camera.main` when handed none, which is
+  the game camera: the size is recomputed as the camera moves, it comes from a
+  plane distance that loses precision far from the origin, and it clamps between
+  `minFontPxSize` and `maxFontPxSize`. The block hands it the HUD camera now,
+  which neither moves nor zooms, so the scale is a constant.
+
+- **A block clipping into one of these collided with it for a single frame at the
+  start of a run**, collider switched off or not. Each block turned its collisions
+  off in its own startup work, and that runs in `Update`, which a physics tick
+  beats to it. They are switched off in `SafeAwake` instead.
+
+- **The Text block's startup ran on the host pass only**, so in multiplayer a
+  client's block never reached the code that sets its collider and its mass. That
+  was harmless while the block simply kept Besiege's defaults; it stops being
+  harmless the moment `SafeAwake` switches collisions off, so the startup moved to
+  the pass that runs everywhere.
+
 - **The Text block's TimeScale toggle did nothing during a run.** The time scale
   the pattern is walked at was taken once at the start and never read again, so
   slowing or pausing the game left the sequence running at full speed. The Glass

@@ -45,6 +45,7 @@ namespace SpecialEffectsMod
         private Pattern pattern;
 
         private bool hasStarted;
+        private bool cameraPinned;
         private bool shown = true;
         private int startFrames;
         private Color currentColor;
@@ -56,6 +57,12 @@ namespace SpecialEffectsMod
 
         public override void SafeAwake()
         {
+            // A block clipping into this one collides with it for the frame before
+            // the startup work below runs, even with the collider switched off:
+            // that work happens in Update, and a physics tick lands first.
+            // SafeAwake is early enough to beat it.
+            if (SimPhysics) Rigidbody.detectCollisions = false;
+
             Skins.Hide(BlockBehaviour);
             fontBundle = ModResource.GetAssetBundle("FontsBundle");
             foreach (Font font in fontBundle.AssetBundle.LoadAllAssets<Font>())
@@ -109,6 +116,30 @@ namespace SpecialEffectsMod
             textComponent.alignment = TextAlignment.Center;
             textComponent.anchor = DynamicTextAnchor.MiddleCenter;
             textRenderer = Attach.Component<MeshRenderer>(textObject);
+            PinCamera();
+        }
+
+        // DynamicText rasterises its glyphs at a pixel size worked out from the
+        // camera it is handed, and helps itself to Camera.main when handed none.
+        // Camera.main is the game camera, which is the wrong one three ways over:
+        // the size is recomputed as you zoom, so the text shimmers; it comes from a
+        // plane distance that loses precision a long way from the origin, so the
+        // text drifts off its block; and it clamps between minFontPxSize and
+        // maxFontPxSize, so it goes blocky at the ends of that range. The HUD
+        // camera does not move or zoom, so the scale is a constant.
+        //
+        // Retried until it takes: AddPiece is found rather than created, and is not
+        // reliably there while a block is waking. DynamicText re-reads the camera's
+        // transform whenever the camera changes, so a late assignment is fine.
+        private void PinCamera()
+        {
+            if (cameraPinned || textComponent == null) return;
+
+            AddPiece adder = AddPiece.Instance;
+            if (adder == null || adder.hudCam == null) return;
+
+            textComponent.cam = adder.hudCam;
+            cameraPinned = true;
         }
 
         private void FontChanged(int value)
@@ -206,6 +237,8 @@ namespace SpecialEffectsMod
         // starting state for as long as it is held.
         public override void SimulateUpdateAlways()
         {
+            Begin();
+
             activate.Poll();
             if (toggleable.IsActive)
             {
@@ -215,6 +248,8 @@ namespace SpecialEffectsMod
             {
                 shown = activate.Held != startShown.IsActive;
             }
+
+            PinCamera();
 
             currentColor = Steady();
             pattern.Rescale();
@@ -229,6 +264,8 @@ namespace SpecialEffectsMod
         // one shows at once.
         public override void BuildingUpdate()
         {
+            PinCamera();
+
             currentColor = Steady();
             shown = true;
 
@@ -267,7 +304,11 @@ namespace SpecialEffectsMod
             return new Color(hue.r, hue.g, hue.b, level * textOpacity.Value);
         }
 
-        public override void SimulateUpdateHost()
+        // Always, not Host: a client runs no host pass, and this is the block's own
+        // physics and drawing rather than anything the host decides. Left on Host it
+        // would leave a client's block permanently uncollidable, since SafeAwake
+        // switches collisions off and this is what turns them back on.
+        private void Begin()
         {
             if (hasStarted) return;
 

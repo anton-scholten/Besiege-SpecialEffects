@@ -1,14 +1,16 @@
 # Besiege Special Effects
 
+<img src="SpecialEffects/Resources/SpecialEffects.png" alt="thumbnail" width="200" align="right">
+
 Lights, glass, particles and text, in
 [Besiege](https://store.steampowered.com/app/346010/Besiege/).
-
-![A machine with two lit spot lights, one casting a visible beam across the water](Promo_4.jpg)
 
 Four blocks that add nothing to how a machine works and everything to how it
 looks: a real light you can drive from a key — with a beam you can see through
 the air — coloured glass, a particle emitter with most of Unity's particle system
 behind it, and a block that writes text in the world.
+
+<br clear="right">
 
 ## Install
 
@@ -37,7 +39,7 @@ the preview was doing.
 
 ## Spot Light
 
-![The spot light block, its mapper, and the light it casts](Previous_stuff/Pics/Settings.jpg)
+![A machine with two lit spot lights](Images/Promo_4.jpg)
 
 An actual Unity light on a block. The menu at the top of the mapper switches
 between six pages of settings.
@@ -90,7 +92,7 @@ in it.
 | Preview Shafts | Draws the beam in the build menu too. Off by default: a shaft is an extra render of the scene, and several lit lamps on a machine being built is the worst case for it |
 | Brightness | How strong the beam looks |
 | Fade | How fast it thins along its length. `0` is as even as the light itself |
-| Start / End | Where along the cone it is drawn, `0` to `1`. Start at `0` reaches the lamp |
+| Start / End | Where along the cone it is drawn, `0` to `1`. Start defaults to `0.032`, just clear of the lens; taking it to `0` puts the beam inside the housing |
 | Volume X / Y / Z | The box a **directional** light fills, in place of Start and End |
 
 Start/End belong to a spot light and the volume to a directional one, and a point
@@ -270,7 +272,7 @@ change to everything already lit.
 
 ## Spot Light Entity
 
-![The Spot Light object in a level, with its settings open](Promo_1.jpg)
+![The Spot Light object in a level, with its settings open](Images/Promo_1.jpg)
 
 The Spot Light is also a level editor object, under **Virtual** in the object
 list. It lights as soon as you place it, and its settings are on the object's own
@@ -318,9 +320,15 @@ assembly. [docs/RECOVERY.md](docs/RECOVERY.md) is the record of how, and how far
 the result can be trusted. [CHANGELOG.md](CHANGELOG.md) lists what was broken in
 that build and has since been fixed.
 
-The light shafts are [robcupisz/LightShafts](https://github.com/robcupisz/LightShafts),
-public domain, by way of [No Light No Life](https://steamcommunity.com/sharedfiles/filedetails/?id=3374723392).
-
 AI agent? see [AGENTS.md](AGENTS.md) for layout, build, and any relevant info.
 [docs/MODDING-NOTES.md](docs/MODDING-NOTES.md) has some info on Besiege's modding
 API.
+
+## Credits
+
+The light shafts are [robcupisz/LightShafts](https://github.com/robcupisz/LightShafts),
+public domain, by way of [No Light No Life](https://steamcommunity.com/sharedfiles/filedetails/?id=3374723392).
+
+## Licence
+
+GPL-3.0. Besiege is Spiderling Studios'; nothing of theirs is redistributed here.

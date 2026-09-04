@@ -123,6 +123,12 @@ namespace SpecialEffectsMod
 
         public override void SafeAwake()
         {
+            // A block clipping into this one collides with it for the frame before
+            // the startup work below runs, even with the collider switched off:
+            // that work happens in Update, and a physics tick lands first.
+            // SafeAwake is early enough to beat it.
+            if (SimPhysics) Rigidbody.detectCollisions = false;
+
             Skins.Hide(BlockBehaviour);
             CreateParticleSystem();
 

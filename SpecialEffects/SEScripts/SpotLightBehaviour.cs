@@ -138,6 +138,12 @@ namespace SpecialEffectsMod
 
         public override void SafeAwake()
         {
+            // A block clipping into this one collides with it for the frame before
+            // the startup work below runs, even with the collider switched off:
+            // that work happens in Update, and a physics tick lands first.
+            // SafeAwake is early enough to beat it.
+            if (SimPhysics) Rigidbody.detectCollisions = false;
+
             Skins.Hide(BlockBehaviour);
             sourceLight = Attach.Component<Light>(gameObject);
             sourceLight.enabled = false;
@@ -180,7 +186,7 @@ namespace SpecialEffectsMod
             previewShafts = AddToggle("Preview Shafts", "ShaftPreviewKey", false);
             shaftBrightness = AddSliderUnclamped("Brightness", "ShaftBrightnessKey", 3f, 0f, 20f);
             shaftFade = AddSliderUnclamped("Fade", "ShaftFadeKey", 0.5f, 0f, 20f);
-            shaftStart = AddSlider("Start", "ShaftStartKey", 0f, 0f, 1f);
+            shaftStart = AddSlider("Start", "ShaftStartKey", 0.032f, 0f, 1f);
             shaftEnd = AddSlider("End", "ShaftEndKey", 1f, 0f, 1f);
             shaftVolumeX = AddSliderUnclamped("Volume X", "ShaftVolumeXKey", 10f, 0f, 200f);
             shaftVolumeY = AddSliderUnclamped("Volume Y", "ShaftVolumeYKey", 10f, 0f, 200f);
