@@ -4,6 +4,24 @@
 
 **Changed**
 
+- The Spot Light's **Stop Preview** is now **Preview Shafts**, and shafts are off
+  in the build menu unless it is ticked. A shaft costs an extra render of the
+  scene and a machine being built from several lit lamps is the worst case for
+  it, so the quiet default is the better one. It takes a new key: the old one
+  saved the opposite question, and an old machine's value would have come back
+  meaning the reverse of what it was set to.
+
+- A Spot Light drawn as **Hidden, Sphere or Box no longer collides** with the
+  world, and weighs next to nothing. A lamp not drawn as its own housing is
+  decoration and is treated as such.
+
+- **One figure for what a decorative block weighs**, `Decor.Mass`, in place of the
+  zero the Glass block, the Particle Emitter and the Text block each wrote for
+  themselves. Still zero, and now tested: a zero-mass block stays on its joint and
+  carries what is built onto it. The 0.4.0 claim that a zero mass was what took the
+  Spot Light off the machine is withdrawn -- that edit changed the collider and the
+  visibility at the same time and never separated the three.
+
 - The Glass block and the Text block **share one pattern implementation**. The two
   had drifted into holding the same six settings, the same Strobe and the same
   walk, separately -- which is how the TimeScale bug below came to live in one of
@@ -60,11 +78,13 @@
   end of each one was covered by the next one's caption and clicked it instead. The
   caption is pinned to its own toggle now, and made deaf -- the background behind
   it is what a toggle is clicked on.
-- **The Spot Light came off the machine whenever its lens was not Normal.**
-  `Hidden`, `Sphere` and `Box` each made the block weightless and stopped it
-  colliding at the start of a run — right for a piece of decoration on the end of
-  a machine, wrong for a lamp with anything built onto it, since a zero-mass body
-  in a joint chain will not hold. Only the drawing changes now.
+- **The Spot Light's joint was only strengthened when the lamp was lit.** The
+  break force that keeps a block this heavy on its mounting sat past an early
+  return for the unlit case, so a lamp turned down to nothing snapped off the
+  moment the machine moved. It is set unconditionally now. This is the likelier
+  explanation for the 0.4.0 report of the block coming off with a non-Normal
+  lens, which was put down to a zero mass at the time and should not have been --
+  those lenses set the same collider and mass today and the block holds.
 - **The Particle Emitter's rotation never changed**, whichever mode the menu was
   set to. Both rotation modules were switched on and neither was ever given a
   curve, so they turned the particle by their default of nothing. The section's

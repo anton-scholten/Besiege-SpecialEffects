@@ -143,12 +143,12 @@ namespace SpecialEffectsMod
                 wasActive = false;
             }
 
-            // A collider-less pane is meant to be decoration, so it also loses its
-            // mass rather than hanging weight off the machine.
+            // A collider-less pane is meant to be decoration, so it stops hanging
+            // weight off the machine as well.
             if (disableCollider.IsActive)
             {
                 Rigidbody.detectCollisions = false;
-                Rigidbody.mass = 0f;
+                Rigidbody.mass = Decor.Mass;
             }
         }
 

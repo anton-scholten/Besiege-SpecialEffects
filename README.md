@@ -49,7 +49,7 @@ between six pages of settings.
 | Range | How far the light reaches |
 | Spot / Directional / Point | Light type |
 | Pixel / Vertex / Auto | Illumination quality. Only a `Pixel` light casts shadows; `Auto` may demote it to `Vertex` once several lamps are lit |
-| Normal / Hidden / Sphere / Box | The lens. `Hidden` makes the block itself see-through, the other two swap the flat lens for a glowing shape. All four stay solid and keep their attachment points |
+| Normal / Hidden / Sphere / Box | The lens. `Hidden` makes the block itself see-through, the other two swap the flat lens for a glowing shape. All four keep their attachment points, but only `Normal` collides with the world and carries its own weight -- the other three are decoration, and pass through what they touch |
 | TimeScale | Whether the animated settings follow the game's time scale |
 | Sync | On, every lamp set the same way sweeps together, in the build menu as well as in a run. Off, each one starts somewhere of its own in the sweep |
 
@@ -87,7 +87,7 @@ in it.
 | --- | --- |
 | Activate | Draws the beam, on by default. A point light gets nothing — there is no beam to draw, and the section is not shown |
 | Moving Shadows | How often the shadows in the beam are worked out — below |
-| Stop Preview | Hides the beam in the build menu only. Off by default, so you can see it while building |
+| Preview Shafts | Draws the beam in the build menu too. Off by default: a shaft is an extra render of the scene, and several lit lamps on a machine being built is the worst case for it |
 | Brightness | How strong the beam looks |
 | Fade | How fast it thins along its length. `0` is as even as the light itself |
 | Start / End | Where along the cone it is drawn, `0` to `1`. Start at `0` reaches the lamp |

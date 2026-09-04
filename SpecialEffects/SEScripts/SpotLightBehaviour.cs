@@ -93,7 +93,7 @@ namespace SpecialEffectsMod
 
         private MToggle shaftsToggle;
         private MToggle shaftShadows;
-        private MToggle stopPreview;
+        private MToggle previewShafts;
         private MSlider shaftBrightness;
         private MSlider shaftFade;
         private MSlider shaftStart;
@@ -177,7 +177,7 @@ namespace SpecialEffectsMod
             // reveals, or it slides down the panel when turned on.
             shaftsToggle = AddToggle("Activate", "ShaftsModeKey", true);
             shaftShadows = AddToggle("Moving Shadows", "ShaftShadowsKey", true);
-            stopPreview = AddToggle("Stop Preview", "ShaftStopPreviewKey", false);
+            previewShafts = AddToggle("Preview Shafts", "ShaftPreviewKey", false);
             shaftBrightness = AddSliderUnclamped("Brightness", "ShaftBrightnessKey", 3f, 0f, 20f);
             shaftFade = AddSliderUnclamped("Fade", "ShaftFadeKey", 0.5f, 0f, 20f);
             shaftStart = AddSlider("Start", "ShaftStartKey", 0f, 0f, 1f);
@@ -319,7 +319,7 @@ namespace SpecialEffectsMod
             bool on = onPage && isActive && possible;
 
             shaftsToggle.DisplayInMapper = onPage && possible;
-            Controls.Show(on, shaftShadows, stopPreview, shaftBrightness, shaftFade);
+            Controls.Show(on, shaftShadows, previewShafts, shaftBrightness, shaftFade);
             Controls.Show(on && type != LightType.Directional, shaftStart, shaftEnd);
             Controls.Show(on && type == LightType.Directional,
                 shaftVolumeX, shaftVolumeY, shaftVolumeZ);
@@ -523,15 +523,15 @@ namespace SpecialEffectsMod
         // intensity, colour, cone angle and range every frame, so the strobe and
         // the Auto sliders drive the shafts too with nothing wired here.
         //
-        // `building` is the build menu's preview, which Stop Preview turns off --
-        // a shaft costs an extra render of the scene, and a machine being built
-        // from several lit lamps is the worst case for it.
+        // `building` is the build menu's preview, which Preview Shafts turns on. Off
+        // by default: a shaft costs an extra render of the scene, and a machine
+        // being built from several lit lamps is the worst case for it.
         private void UpdateShafts(bool building)
         {
             bool on = shaftsToggle.IsActive
                 && sourceLight.enabled
                 && sourceLight.type != LightType.Point
-                && !(building && stopPreview.IsActive);
+                && (!building || previewShafts.IsActive);
 
             if (on)
                 Shafts.Set(shafts, sourceLight.type, shaftBrightness.Value, shaftFade.Value,
@@ -555,19 +555,14 @@ namespace SpecialEffectsMod
                     BlockMaterial.shader = GameMaterials.Shaders.Blocks.Main;
                     ShapeLens(LensNormal);
                     break;
-                // Only the drawing changes. These three used to make the block
-                // weightless and stop it colliding, which is right for a piece of
-                // decoration on the end of a machine and wrong for a lamp with
-                // anything built onto it: a zero-mass body in a joint chain will
-                // not hold, so the block came off the moment a run started.
+                // A lamp not drawn as its own housing is decoration: it stops
+                // colliding with the world, and stops weighing anything.
                 case LensHidden:
-                    Rigidbody.detectCollisions = true;
-                    VisualController.SetInvisible();
+                    MakeDecoration();
                     lightLens.SetActive(false);
                     break;
                 default:
-                    Rigidbody.detectCollisions = true;
-                    VisualController.SetInvisible();
+                    MakeDecoration();
                     ShapeLens(textureMenu.Value);
                     break;
             }
@@ -577,6 +572,13 @@ namespace SpecialEffectsMod
 
             sourceLight.type = lightModesDict[lightTypes.Selection];
             sourceLight.renderMode = illuminationTypeDict[illuminationType.Selection];
+
+            // The lamp is heavier than its mounting suggests; without this it snaps
+            // off the moment the machine moves. Nothing to do with the light being
+            // on, so it is settled before the unlit case leaves.
+            ConfigurableJoint joint = GetComponent<ConfigurableJoint>();
+            joint.breakForce = JointBreakForce;
+            joint.breakTorque = JointBreakForce;
 
             if (!IsLit()) return;
 
@@ -590,12 +592,6 @@ namespace SpecialEffectsMod
             sourceLight.range = range.Value;
 
             sequence = patternSequence.Value;
-
-            // The lamp is heavier than its mounting suggests; without this it
-            // snaps off the moment the machine moves.
-            ConfigurableJoint joint = GetComponent<ConfigurableJoint>();
-            joint.breakForce = JointBreakForce;
-            joint.breakTorque = JointBreakForce;
         }
 
         // Shadows cast by the light itself -- not the silhouettes cut into the
@@ -606,6 +602,13 @@ namespace SpecialEffectsMod
             sourceLight.shadowResolution = LightShadowResolution.FromQualitySettings;
             sourceLight.shadowStrength = 1f;
             sourceLight.shadowNearPlane = ShadowNearPlane;
+        }
+
+        private void MakeDecoration()
+        {
+            Rigidbody.detectCollisions = false;
+            Rigidbody.mass = Decor.Mass;
+            VisualController.SetInvisible();
         }
 
         private bool IsLit()

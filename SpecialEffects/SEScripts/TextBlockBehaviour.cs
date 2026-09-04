@@ -271,10 +271,10 @@ namespace SpecialEffectsMod
         {
             if (hasStarted) return;
 
-            // A collider-less text block is meant to be decoration, so it also
-            // loses its mass rather than hanging weight off the machine.
+            // A collider-less text block is meant to be decoration, so it stops
+            // hanging weight off the machine as well.
             Rigidbody.detectCollisions = collider.IsActive;
-            Rigidbody.mass = collider.IsActive ? 0.1f : 0f;
+            Rigidbody.mass = collider.IsActive ? 0.1f : Decor.Mass;
 
             if (startFrames == HideVisualsFrame)
             {

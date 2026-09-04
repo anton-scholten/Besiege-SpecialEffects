@@ -85,7 +85,7 @@ namespace SpecialEffectsMod
             Bar(ref y, "ShaftVolumeZKey");
             EndOnlyWhen(ref y);
 
-            Switches(ref y, "ShaftShadowsKey", "ShaftStopPreviewKey");
+            Switches(ref y, "ShaftShadowsKey", "ShaftPreviewKey");
             EndSection();
             EndOnlyWhen(ref y);
 

@@ -401,7 +401,7 @@ namespace SpecialEffectsMod
             {
                 VisualController.SetInvisible();
                 Rigidbody.detectCollisions = false;
-                Rigidbody.mass = 0f;
+                Rigidbody.mass = Decor.Mass;
             }
             else
             {
