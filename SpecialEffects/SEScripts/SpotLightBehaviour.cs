@@ -140,10 +140,6 @@ namespace SpecialEffectsMod
 
         public override void SafeAwake()
         {
-            // A block clipping into this one collides with it for the frame before
-            // the startup work below runs, even with the collider switched off:
-            // that work happens in Update, and a physics tick lands first.
-            // SafeAwake is early enough to beat it.
             // Collisions are not switched off here, and must not be: Besiege builds
             // a machine's joints at the start of a run by having each block detect
             // what it is resting on, and a block that is not detecting collisions
@@ -387,21 +383,21 @@ namespace SpecialEffectsMod
         private void TintLensFromSliders()
         {
             Color col = colorDefault.Value;
-            meshRenderLens.material.SetColor("_TintColor",
+            meshRenderLens.material.SetColor(Blocks.Tint,
                 new Color(col.r, col.g, col.b, brightnessDefault.Value / IntensityToAlpha));
         }
 
         private void LensColorChanged(Color color)
         {
             float alpha = meshRenderLens.material.GetColor("_TintColor").a;
-            meshRenderLens.material.SetColor("_TintColor",
+            meshRenderLens.material.SetColor(Blocks.Tint,
                 new Color(color.r, color.g, color.b, alpha));
         }
 
         private void LensBrightnessChanged(float bright)
         {
             Color col = meshRenderLens.material.GetColor("_TintColor");
-            meshRenderLens.material.SetColor("_TintColor",
+            meshRenderLens.material.SetColor(Blocks.Tint,
                 new Color(col.r, col.g, col.b, bright / IntensityToAlpha));
         }
 
@@ -625,7 +621,7 @@ namespace SpecialEffectsMod
         private void MakeDecoration()
         {
             Rigidbody.detectCollisions = false;
-            Rigidbody.mass = Decor.Mass;
+            Rigidbody.mass = Blocks.DecorMass;
             VisualController.SetInvisible();
         }
 
@@ -740,7 +736,7 @@ namespace SpecialEffectsMod
             }
 
             Color col = sourceLight.color;
-            meshRenderLens.material.SetColor("_TintColor",
+            meshRenderLens.material.SetColor(Blocks.Tint,
                 new Color(col.r, col.g, col.b, sourceLight.intensity / IntensityToAlpha));
             lightLens.SetActive(sourceLight.intensity >= LensVisibleIntensity
                 && sourceLight.color != Color.black

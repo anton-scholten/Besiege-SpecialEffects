@@ -65,7 +65,7 @@ namespace SpecialEffectsMod
         public static void TintLens(MeshRenderer lens, Color tint, float intensity)
         {
             if (lens != null)
-                lens.material.SetColor("_TintColor",
+                lens.material.SetColor(Blocks.Tint,
                     new Color(tint.r, tint.g, tint.b, intensity / IntensityToAlpha));
         }
 

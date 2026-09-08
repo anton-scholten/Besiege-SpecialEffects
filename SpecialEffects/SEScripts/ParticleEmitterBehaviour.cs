@@ -123,10 +123,6 @@ namespace SpecialEffectsMod
 
         public override void SafeAwake()
         {
-            // A block clipping into this one collides with it for the frame before
-            // the startup work below runs, even with the collider switched off:
-            // that work happens in Update, and a physics tick lands first.
-            // SafeAwake is early enough to beat it.
             // Collisions are not switched off here, and must not be: Besiege builds
             // a machine's joints at the start of a run by having each block detect
             // what it is resting on, and a block that is not detecting collisions
@@ -411,7 +407,7 @@ namespace SpecialEffectsMod
             {
                 VisualController.SetInvisible();
                 Rigidbody.detectCollisions = false;
-                Rigidbody.mass = Decor.Mass;
+                Rigidbody.mass = Blocks.DecorMass;
             }
             else
             {

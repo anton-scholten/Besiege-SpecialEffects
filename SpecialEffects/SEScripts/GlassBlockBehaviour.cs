@@ -38,22 +38,22 @@ namespace SpecialEffectsMod
 
         // Which shader is on it now. Assigning one re-resolves the material, so it
         // is worth not doing sixty times a second for a value that rarely changes.
-        private Shader appliedShader;
+
+        // Compared by index, not by looking the shader up: this runs every frame
+        // while the block is being built, and the menu's Selection is a string that
+        // would be hashed against the dictionary each time to reach an answer that
+        // almost never changes.
+        private int appliedChoice = -1;
 
         private void ApplyShader()
         {
-            Shader wanted = shaderDict[shaderMenu.Selection];
-            if (appliedShader == wanted) return;
-            appliedShader = wanted;
-            BlockMaterial.shader = wanted;
+            if (appliedChoice == shaderMenu.Value) return;
+            appliedChoice = shaderMenu.Value;
+            BlockMaterial.shader = shaderDict[shaderMenu.Selection];
         }
 
         public override void SafeAwake()
         {
-            // A block clipping into this one collides with it for the frame before
-            // the startup work below runs, even with the collider switched off:
-            // that work happens in Update, and a physics tick lands first.
-            // SafeAwake is early enough to beat it.
             // Collisions are not switched off here, and must not be: Besiege builds
             // a machine's joints at the start of a run by having each block detect
             // what it is resting on, and a block that is not detecting collisions
@@ -136,8 +136,8 @@ namespace SpecialEffectsMod
                 if (!shown) { shown = true; SetVisible(true); }
             }
 
-            BlockMaterial.SetColor("_Color", currentColor);
-            BlockMaterial.SetColor("_TintColor", currentColor);
+            BlockMaterial.SetColor(Blocks.Paint, currentColor);
+            BlockMaterial.SetColor(Blocks.Tint, currentColor);
         }
 
         public override void SimulateUpdateAlways()
@@ -155,8 +155,8 @@ namespace SpecialEffectsMod
             if (activate.Pressed) ToggleVisibility();
             HoldVisibility(activate.Held);
 
-            BlockMaterial.SetColor("_TintColor", currentColor);
-            BlockMaterial.SetColor("_Color", currentColor);
+            BlockMaterial.SetColor(Blocks.Tint, currentColor);
+            BlockMaterial.SetColor(Blocks.Paint, currentColor);
         }
 
         private void Begin()
@@ -183,7 +183,7 @@ namespace SpecialEffectsMod
             if (disableCollider.IsActive)
             {
                 Rigidbody.detectCollisions = false;
-                Rigidbody.mass = Decor.Mass;
+                Rigidbody.mass = Blocks.DecorMass;
             }
             else
             {
