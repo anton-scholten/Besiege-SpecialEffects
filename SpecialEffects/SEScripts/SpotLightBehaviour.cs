@@ -90,6 +90,7 @@ namespace SpecialEffectsMod
         private MToggle patternAffectsBrightness;
         private MToggle patternAffectsConeAngle;
         private MToggle patternAffectsColor;
+        private MToggle patternLoop;
 
         private MToggle shaftsToggle;
         private MToggle shaftShadows;
@@ -117,6 +118,7 @@ namespace SpecialEffectsMod
         private float effectsStarted;
         private float effectsStartedUnscaled;
         private bool previewing;
+        private bool wasEnabled;
 
         // What the light is set to right now, which the pattern reads back when a
         // sequence character means "leave it as it is".
@@ -142,7 +144,11 @@ namespace SpecialEffectsMod
             // the startup work below runs, even with the collider switched off:
             // that work happens in Update, and a physics tick lands first.
             // SafeAwake is early enough to beat it.
-            if (SimPhysics) Rigidbody.detectCollisions = false;
+            // Collisions are not switched off here, and must not be: Besiege builds
+            // a machine's joints at the start of a run by having each block detect
+            // what it is resting on, and a block that is not detecting collisions
+            // then is a block nothing can be jointed to. See TextBlockBehaviour,
+            // which is the one block that wants that trade.
 
             Skins.Hide(BlockBehaviour);
             sourceLight = Attach.Component<Light>(gameObject);
@@ -218,6 +224,8 @@ namespace SpecialEffectsMod
             brightnessToggle.Toggled += ShowBrightnessControls;
             coneAngleToggle.Toggled += ShowConeAngleControls;
             colorToggle.Toggled += ShowColorControls;
+            patternLoop = AddToggle("Loop", "PatternLoopKey", true);
+
             patternToggle.Toggled += ShowPatternControls;
             shaftsToggle.Toggled += ShowShaftControls;
             lightTypes.ValueChanged += LightTypeChanged;
@@ -310,7 +318,7 @@ namespace SpecialEffectsMod
 
         private void ShowPatternControls(bool isActive)
         {
-            Controls.Show(isActive, patternSequence, patternSpeed,
+            Controls.Show(isActive, patternSequence, patternSpeed, patternLoop,
                 patternAffectsBrightness, patternAffectsConeAngle, patternAffectsColor);
         }
 
@@ -405,6 +413,7 @@ namespace SpecialEffectsMod
                 if (startFrames == StartFrame) Begin();
                 else startFrames++;
             }
+            else HoldJoint();
 
             // A lamp set to zero brightness with nothing animating it is off, and
             // is left alone entirely rather than written every frame.
@@ -455,6 +464,9 @@ namespace SpecialEffectsMod
         // fixed values are read once, in Begin.
         private void Animate(bool live)
         {
+            if (sourceLight.enabled && !wasEnabled) strobe.Reset();
+            wasEnabled = sourceLight.enabled;
+
             if (timeDependentEffects.IsActive)
             {
                 localTimeEffects = Time.time - effectsStarted;
@@ -529,6 +541,10 @@ namespace SpecialEffectsMod
         // intensity, colour, cone angle and range every frame, so the strobe and
         // the Auto sliders drive the shafts too with nothing wired here.
         //
+        // The beam follows the lamp rather than the switch: a strobe on a gap, or a
+        // brightness dragged to nothing, puts the light out, and a shaft still
+        // hanging in the air off an unlit lamp reads as a bug.
+        //
         // `building` is the build menu's preview, which Preview Shafts turns on. Off
         // by default: a shaft costs an extra render of the scene, and a machine
         // being built from several lit lamps is the worst case for it.
@@ -536,6 +552,7 @@ namespace SpecialEffectsMod
         {
             bool on = shaftsToggle.IsActive
                 && sourceLight.enabled
+                && sourceLight.intensity >= LensVisibleIntensity
                 && sourceLight.type != LightType.Point
                 && (!building || previewShafts.IsActive);
 
@@ -579,12 +596,7 @@ namespace SpecialEffectsMod
             sourceLight.type = lightModesDict[lightTypes.Selection];
             sourceLight.renderMode = illuminationTypeDict[illuminationType.Selection];
 
-            // The lamp is heavier than its mounting suggests; without this it snaps
-            // off the moment the machine moves. Nothing to do with the light being
-            // on, so it is settled before the unlit case leaves.
-            ConfigurableJoint joint = GetComponent<ConfigurableJoint>();
-            joint.breakForce = JointBreakForce;
-            joint.breakTorque = JointBreakForce;
+            HoldJoint();
 
             if (!IsLit()) return;
 
@@ -617,6 +629,24 @@ namespace SpecialEffectsMod
             VisualController.SetInvisible();
         }
 
+        // The lamp is heavier than its mounting suggests; without this it snaps off
+        // the moment the machine moves. Guarded and retried: the joint is not there
+        // on the block's first simulated frame, and a lamp that is the machine's
+        // own root never gets one at all.
+        private bool jointHeld;
+
+        private void HoldJoint()
+        {
+            if (jointHeld) return;
+
+            ConfigurableJoint joint = GetComponent<ConfigurableJoint>();
+            if (joint == null) return;
+
+            jointHeld = true;
+            joint.breakForce = JointBreakForce;
+            joint.breakTorque = JointBreakForce;
+        }
+
         private bool IsLit()
         {
             return brightnessDefault.Value > 0f || brightnessToggle.IsActive || patternToggle.IsActive;
@@ -646,7 +676,7 @@ namespace SpecialEffectsMod
             bool restart;
             float blend;
             if (!strobe.Step(sequence, patternSpeed.Value * 100f / localTimePattern,
-                    out restart, out blend)) return;
+                    patternLoop.IsActive, out restart, out blend)) return;
 
             if (restart)
             {

@@ -35,11 +35,15 @@
 		</BoxCollider>
 	</Colliders>
 
-	<BasePoint hasAddingPoint="true">
+	<BasePoint hasAddingPoint="false">
 		<Stickiness enabled="true" radius="1" />
 		<Motion x="false" y="false" z="false" /> 
 	</BasePoint>
 	
+	<!-- Matching what every working modded block does: the base point sticky, the
+	     adding points not. Copied from the Moon block, the Cloak block and the
+	     Analog blocks, which all attach and hold. Making the adding points sticky
+	     instead does not help. -->
 	<AddingPoints>
 		<AddingPoint> <!--Top-->
 			<Position x="0.0" y="0.0" z="1.0" />

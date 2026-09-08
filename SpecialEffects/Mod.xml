@@ -1,7 +1,7 @@
 <Mod>	
 	<Name>SpecialEffects</Name>
 	<Author>wizz6rd</Author>
-	<Version>0.4.9</Version>
+	<Version>0.5.0</Version>
 	
 	<Description>
 	Adds SpotLight, Glass, ParticleEmitter and Text blocks, plus a Spot Light object for the level editor.
@@ -67,6 +67,7 @@
 		<Mesh name="GlassBall_mesh" path="Blocks\GlassSphere_mesh.obj" />
 		<Mesh name="GlassICO_mesh" path="Blocks\GlassICOSphere_mesh.obj" />
 		<Mesh name="GlassTorus_mesh" path="Blocks\GlassTorus_mesh.obj" />
+		<Mesh name="GlassCube_mesh" path="Blocks\GlassCube.obj" />
 		
 		<!-- Particle Textures -->
 		<Texture name="Bar" path="Particles\Bar.png" />

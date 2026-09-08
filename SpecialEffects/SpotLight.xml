@@ -42,17 +42,18 @@
 		</BoxCollider>
 	</Colliders>
 
-	<BasePoint hasAddingPoint="true">
+	<BasePoint hasAddingPoint="false">
 		<Stickiness enabled="true" radius="1" />
 		<Motion x="false" y="false" z="false" /> 
 	</BasePoint>
 	
+	<!-- Matching what every working modded block does: the base point sticky, the
+	     adding points not. Copied from the Moon block, the Cloak block and the
+	     Analog blocks, which all attach and hold. Making the adding points sticky
+	     instead does not help. -->
+	<!-- Four, not five. The front of the lamp at z = 1.0 is where the light and
+	     the lens are, and a block put there sits in the beam. -->
 	<AddingPoints>
-		<AddingPoint> <!--Top-->
-			<Position x="0.0" y="0.0" z="1.0" />
-			<Rotation x="0.0" y="0.0" z="0.0" />
-			<Stickiness enabled="false" radius="0"/>
-		</AddingPoint>
 		<AddingPoint> <!--Back-->
 			<Position x="0.0" y="-0.5" z="0.5" />
 			<Rotation x="90.0" y="0.0" z="0.0" />

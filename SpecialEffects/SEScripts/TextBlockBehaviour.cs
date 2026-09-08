@@ -61,6 +61,16 @@ namespace SpecialEffectsMod
             // the startup work below runs, even with the collider switched off:
             // that work happens in Update, and a physics tick lands first.
             // SafeAwake is early enough to beat it.
+            // Switched off here on purpose, and only on this block.
+            //
+            // Besiege builds a machine's joints at the start of a run by having
+            // each block detect what it is resting on, so a block that is not
+            // detecting collisions then is a block nothing can be jointed to. That
+            // is why the other three do not do this. A sign is the exception: it is
+            // decoration, it is routinely placed overlapping the machine it labels,
+            // and nothing is ever built on top of it -- so the one-frame shove a
+            // clipping block gives it at the start of a run is the fault worth
+            // avoiding, and the joints it gives up are joints nobody wanted.
             if (SimPhysics) Rigidbody.detectCollisions = false;
 
             Skins.Hide(BlockBehaviour);

@@ -35,7 +35,7 @@ namespace SpecialEffectsMod
 
         // The window scrolls, so it never has to be as tall as its contents: it
         // takes what is under the mapper, up to this.
-        private const float MaxHeight = 640f;
+        private const float MaxHeight = 720f;
         private const float MinHeight = 180f;
 
         private static readonly Vector2 Reference = new Vector2(1920f, 1080f);
@@ -225,7 +225,17 @@ namespace SpecialEffectsMod
             rowY = null; gone = null; drop = 0f; collapsed = -1;
         }
 
-        private float Full { get { return width - Margin * 2f - BarGutter; } }
+        private float Full { get { return width - Margin * 2f - gutter; } }
+
+        // Room kept clear down the right for the scrollbar.
+        private float gutter = BarGutter;
+
+        // Whether this panel is long enough to need a scrollbar. A panel that says
+        // no keeps no room for one and its rows have the full width -- eighteen
+        // pixels a row given back. Say no only for a panel that fits inside
+        // MaxHeight however its switches are set; the warning in Build catches one
+        // that has since grown past it.
+        protected virtual bool Scrolls { get { return true; } }
         private float TrackX { get { return Margin + LabelWidth; } }
         private float TrackW { get { return Full - LabelWidth - ValueWidth - RowGap; } }
 
@@ -886,7 +896,15 @@ namespace SpecialEffectsMod
         private void Show(Cellar cell, bool forced)
         {
             if (cell == null || cell.Box == null) return;
-            if (!forced && cell.Box.isFocused) return;
+
+            // A box the player is typing in is theirs. `forced` is for a value the
+            // player is changing some other way -- dragging the sheet, or the
+            // slider beside it -- and those all happen with the button held, so a
+            // held button is what tells the two apart. Without this the box was
+            // rewritten from the block between one keystroke and the next: only the
+            // last character stayed, and it was committed against a value the
+            // player never typed.
+            if (cell.Box.isFocused && !(forced && Input.GetMouseButton(0))) return;
             if (cell.Colour)
             {
                 MColourSlider colour = cell.Bound.Colour;
@@ -1471,6 +1489,7 @@ namespace SpecialEffectsMod
                 windowRect.anchorMax = new Vector2(0.5f, 0.5f);
                 windowRect.pivot = new Vector2(0.5f, 0.5f);
 
+                gutter = Scrolls ? BarGutter : 0f;
                 Untitle();
                 host = ScrollContent();
                 pen = host;
@@ -1480,6 +1499,15 @@ namespace SpecialEffectsMod
                 // half-built one over the stock mapper it just hid.
                 contentHeight = Layout();
                 if (contentHeight < 0f) { Teardown(); return false; }
+
+                // Said, not worked out: the rows are laid out to a width, so by the
+                // time the height is known it is too late to change it, and laying
+                // out twice would strand a selector's list on the canvas.
+                if (!Scrolls && Shown > MaxHeight)
+                    Debug.LogWarning("SpecialEffects: " + GetType() + " says it does not"
+                        + " scroll but lays out to " + Shown + ", past " + MaxHeight
+                        + " -- its scrollbar will sit over the rows.");
+
                 Snapshot();
                 Uncurtain();
 
@@ -1565,7 +1593,7 @@ namespace SpecialEffectsMod
             view.anchorMax = Vector2.one;
             view.pivot = new Vector2(0f, 1f);
             view.offsetMin = Vector2.zero;
-            view.offsetMax = new Vector2(-BarGutter, 0f);
+            view.offsetMax = new Vector2(-gutter, 0f);
 
             Mask mask = view.GetComponent<Mask>();
             if (mask != null)
@@ -1815,6 +1843,12 @@ namespace SpecialEffectsMod
         // world with nothing behind it. See notes/08 "reconcile, do not react".
         private void LateUpdate()
         {
+            // Tab hides Besiege's own HUD, and the panel is the mapper's lower half.
+            // The canvas rather than the window: switching the window off is the
+            // path that hands every control back to the stock mapper, and coming
+            // out of Tab would then find the panel gone.
+            if (canvas != null) canvas.enabled = !StatMaster.hudHidden;
+
             if (window == null || !window.activeSelf) return;
 
             if (!MapperStillOpen()) { Hide(); return; }

@@ -175,6 +175,23 @@ else
     echo "(blacklist checker unavailable; skipping that check)" >&2
 fi
 
+# The block XML is not compiled, so nothing else looks at it: a malformed file
+# gets as far as the game, which declines to load the block and says little about
+# why. "--" inside a comment is the easy one to write and is illegal in XML.
+xml_bad=0
+for xml in "$REPO_DIR/SpecialEffects"/*.xml; do
+    [[ -f "$xml" ]] || continue
+    if ! python3 -c "import sys,xml.etree.ElementTree as ET; ET.parse(sys.argv[1])" "$xml" 2>/tmp/xmlerr; then
+        echo "XML ERROR in $xml: $(cat /tmp/xmlerr | tail -1)" >&2
+        xml_bad=1
+    fi
+done
+if [[ $xml_bad -eq 1 ]]; then
+    echo "Refusing to install: the game will not load a block whose XML is malformed." >&2
+    exit 1
+fi
+echo "XML check: $(ls "$REPO_DIR/SpecialEffects"/*.xml | wc -l) files, all well-formed."
+
 if [[ $CHECK_ONLY -eq 1 ]]; then
     echo "Build OK (check only; $(stat -c%s "$TMP_OUT") bytes, not installed)"
 else

@@ -9,6 +9,7 @@ namespace SpecialEffectsMod
     // entity's prefab, and adds the two console commands for the level's lighting.
     public class Mod : ModEntryPoint
     {
+
         // The <ID> in SpotLightEntity.xml.
         private const int SpotLightEntityId = 1;
 

@@ -2,7 +2,46 @@
 
 ## Unreleased
 
+**Added**
+
+- The Spot Light's strobe has a **Loop** switch, on by default. Off, the sequence
+  plays once each time the lamp comes on and holds on its last character until it
+  is switched off and on again.
+
+- The Glass block has a **Box** shape, a unit box with every edge the same length.
+  Last in the list: a machine saves its shape as an index, so anything but the end
+  would change what an existing block comes back as.
+
 **Changed**
+
+- **The Glass block's collider follows its shape.** It shipped sized for the pane,
+  a tenth of a unit thick, so a block set to a sphere or a torus had most of itself
+  outside anything solid and neighbours snapped straight into it. The collider is
+  four fifths of the mesh's own bounds now -- four fifths rather than all of it
+  because a collider reaching the mounting face at z = 0 overlaps whatever the
+  block is being placed on, and the builder reads that as the two intersecting and
+  refuses to place it. The Spot Light's own collider uses the same fraction.
+
+- **The Spot Light's shafts follow the lamp rather than the switch.** A strobe on a
+  gap, or a brightness dragged to nothing, puts the light out; the beam went on
+  hanging in the air.
+
+- **`0` is the bottom of the digit scale**, in a strobe and in a pattern alike,
+  where it used to be a character the walk held on. `-` is still the gap: it holds
+  the block's own settings back entirely, where `0` drives whatever the pattern
+  drives, to nothing.
+
+- **The panel hides with the rest of the HUD** when Tab is pressed.
+
+- **A value box selects text like a text box.** Dragging inside one used to change
+  the number, so there was no way to select part of a value. A drag that stays on
+  the field is a selection now, passed down to the field itself; a drag that leaves
+  it by more than a few pixels is the value drag, and stays one until the button
+  comes up however far back over the field it wanders.
+
+- **The Spot Light's panel uses the full width of the window.** A panel that fits
+  inside the height cap keeps no room for a scrollbar it will not have, which is
+  eighteen pixels of every row given back.
 
 - The Spot Light's **Stop Preview** is now **Preview Shafts**, and shafts are off
   in the build menu unless it is ticked. A shaft costs an extra render of the
@@ -48,10 +87,36 @@
   `minFontPxSize` and `maxFontPxSize`. The block hands it the HUD camera now,
   which neither moves nor zooms, so the scale is a constant.
 
-- **A block clipping into one of these collided with it for a single frame at the
-  start of a run**, collider switched off or not. Each block turned its collisions
-  off in its own startup work, and that runs in `Update`, which a physics tick
-  beats to it. They are switched off in `SafeAwake` instead.
+- **A value box took one character at a time.** Every box with a drag sheet over it
+  selected its whole contents on every frame, so each keystroke replaced the last
+  instead of following it, and what was committed was never what was typed. The
+  Text block's own box, which has no sheet, was unaffected and was the clue. The
+  guard meant to stop that selection had lost a line break and swallowed the
+  statement after it -- valid C#, so it compiled, and the `return` it was meant to
+  perform only happened in a case that never arose. A box being typed in is also
+  left alone by the panel's own refresh now, and any pending selection is dropped
+  the moment the text changes.
+
+- **Nothing could be built on a Spot Light, a Glass block or a Particle Emitter.**
+  A block placed on one snapped into position, showed no joint at all, and came
+  away the moment the machine moved. The cause was this mod's own doing: those
+  blocks switched their collisions off in `SafeAwake`, and Besiege builds a
+  machine's joints at the start of a run by having each block detect what it is
+  resting on -- so a block not detecting collisions then is a block nothing can be
+  jointed to. They no longer do.
+
+  That line was itself the fix for **a block clipping into one of these colliding
+  with it for a single frame at the start of a run**, which therefore comes back on
+  those three. It is much the smaller fault. The Text block keeps the line: it is
+  decoration, it is routinely placed overlapping the machine it labels, and nothing
+  is ever built on top of a sign.
+
+- The Glass block and the Spot Light declare `hasAddingPoint="false"`, matching
+  every modded block that attaches and holds. `true` adds a sixth, implicit point
+  at the block's own centre that nothing wants.
+
+- The Spot Light **takes no block on its front face**. That end is the lens, and a
+  block put there sits in the beam.
 
 - **The Text block's startup ran on the host pass only**, so in multiplayer a
   client's block never reached the code that sets its collider and its mass. That

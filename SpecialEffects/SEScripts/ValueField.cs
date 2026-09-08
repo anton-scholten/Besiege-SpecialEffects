@@ -4,15 +4,27 @@ using UnityEngine.EventSystems;
 
 namespace SpecialEffectsMod
 {
-    // A transparent sheet over an Input Field that turns a horizontal drag into a
-    // change of value, and a click into a caret.
+    // A transparent sheet over an Input Field. A drag that stays on the field
+    // selects text, the way any text box does; a drag that leaves it changes the
+    // value. A click puts the caret where it landed and a double-click takes the
+    // lot.
     //
-    // It has to be a sheet rather than a behaviour on the field itself: InputField
-    // implements IDragHandler for text selection, uGUI dispatches a drag to every
-    // handler on the object it hits, and dragging a number would sweep a selection
-    // across it at the same time. A child intercepts the drag first, and passes a
-    // plain click on to the field.
-    public class ValueField : MonoBehaviour, IDragHandler, IPointerClickHandler
+    // It has to be a sheet rather than a behaviour on the field itself: uGUI hands
+    // a drag to the first handler at or above the object the pointer pressed, so
+    // whichever of the two wants to decide has to be the lower one. The sheet
+    // decides, and passes what it does not want down to the field.
+    //
+    // The pointer-down has to be handled here as well, and it is not obvious why.
+    // StandaloneInputModule.ProcessMousePress records the press as whatever
+    // ExecuteHierarchy finds for IPointerDownHandler; on release it dispatches the
+    // click only if that object is also what GetEventHandler finds for
+    // IPointerClickHandler. Without a down handler here the press resolves to the
+    // InputField above and the click to this sheet, the two do not match, and the
+    // click is never dispatched at all -- no OnPointerClick, so no click count and
+    // no double-click. Handling the down and forwarding it makes both resolve to
+    // the sheet, and the field still gets its caret.
+    public class ValueField : MonoBehaviour, IPointerDownHandler, IPointerUpHandler,
+        IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerClickHandler
     {
         public UnityEngine.UI.InputField field;
 
@@ -29,24 +41,111 @@ namespace SpecialEffectsMod
         // the value was nudged by whatever that pixel was worth.
         private const float Slack = 4f;
 
-        public void OnDrag(PointerEventData move)
+        // How far past the field's own edge the pointer goes before the drag stops
+        // being a selection and starts being a value. Enough that reaching the last
+        // character does not tip it over by accident, little enough to be a
+        // deliberate flick.
+        private const float Leeway = 4f;
+
+        // Decided once per gesture and kept: a drag that has left the field is a
+        // value drag until the button comes up, wherever the pointer wanders back
+        // to. Handing it back and forth at the boundary is unusable.
+        private bool scrubbing;
+
+        // Whether the gesture that is ending was a value drag. The click that comes
+        // after one must not be read as a double-click and select everything.
+        private bool scrubbed;
+
+        public void OnPointerDown(PointerEventData press)
         {
-            if (locked || dragged == null) return;
-            if (Steady(move)) return;
-            dragged(move.delta.x);
+            if (locked) return;
+            Pass(press, ExecuteEvents.pointerDownHandler);
         }
 
-        private static bool Steady(PointerEventData pointer)
+        public void OnPointerUp(PointerEventData press)
         {
-            return (pointer.position - pointer.pressPosition).sqrMagnitude < Slack * Slack;
+            if (locked) return;
+            Pass(press, ExecuteEvents.pointerUpHandler);
+        }
+
+        public void OnBeginDrag(PointerEventData move)
+        {
+            scrubbing = false;
+            scrubbed = false;
+            if (locked) return;
+            Pass(move, ExecuteEvents.beginDragHandler);
+        }
+
+        public void OnDrag(PointerEventData move)
+        {
+            if (locked) return;
+
+            if (!scrubbing && Beyond(move)) scrubbing = true;
+            if (!scrubbing) { Pass(move, ExecuteEvents.dragHandler); return; }
+
+            // Whatever the drag selected on its way off the field is not wanted --
+            // a highlighted number under a value that is moving reads as a mistake.
+            // Every frame, not once: the value is rewritten as it is dragged, and
+            // the field re-selects when its text changes under a live drag.
+            if (field != null) field.caretPosition = field.text.Length;
+
+            if (dragged != null) dragged(move.delta.x);
+        }
+
+        public void OnEndDrag(PointerEventData move)
+        {
+            if (!locked && !scrubbing) Pass(move, ExecuteEvents.endDragHandler);
+            scrubbed = scrubbing;
+            scrubbing = false;
+        }
+
+        // Whether the pointer is off the field, by more than Leeway, in any
+        // direction. A pointer whose position will not map onto the rect at all
+        // counts as off it.
+        private bool Beyond(PointerEventData move)
+        {
+            RectTransform rect = transform as RectTransform;
+            if (rect == null) return true;
+
+            Vector2 local;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                    rect, move.position, move.pressEventCamera, out local))
+                return true;
+
+            Rect box = rect.rect;
+            return local.x < box.xMin - Leeway || local.x > box.xMax + Leeway
+                || local.y < box.yMin - Leeway || local.y > box.yMax + Leeway;
+        }
+
+        private void Pass<T>(PointerEventData move, ExecuteEvents.EventFunction<T> what)
+            where T : IEventSystemHandler
+        {
+            if (field == null) return;
+            ExecuteEvents.Execute(field.gameObject, move, what);
         }
 
         public void OnPointerClick(PointerEventData click)
         {
             if (locked || field == null) return;
+
+            // Checked before the wander test, not after. A second click on a field
+            // the caret is already in is the one most likely to drift a few pixels
+            // -- the hand is not repositioning, it is tapping -- and bailing out on
+            // that is what stopped a double-click selecting anything once the field
+            // had focus. A double-click that wandered is still a double-click.
+            if (click.clickCount >= 2 && !scrubbed)
+            {
+                waiting = Patience;
+                selecting = Insist;
+                held = field.text;
+                return;
+            }
+
             // A drag ends with a click too; only a pointer that stayed put means
             // "type here".
             if (!Steady(click)) return;
+
+            held = field.text;
 
             // Not activated here. The sheet handles neither pointer-down nor
             // selection, so both reach the field on their own -- which is what puts
@@ -55,7 +154,11 @@ namespace SpecialEffectsMod
             // back to the start. Watched instead, and only stepped in on if the
             // field somehow has not taken focus by itself.
             waiting = Patience;
-            if (click.clickCount >= 2) selecting = Insist;
+        }
+
+        private static bool Steady(PointerEventData pointer)
+        {
+            return (pointer.position - pointer.pressPosition).sqrMagnitude < Slack * Slack;
         }
 
         // Double-click selects the lot. The field would do this itself, but the
@@ -72,9 +175,24 @@ namespace SpecialEffectsMod
         private int selecting;
         private int waiting;
 
+        // The text as it stood when a click asked for focus or a selection. The
+        // moment it differs, the player is typing and this sheet stands off.
+        private string held;
+
         private void LateUpdate()
         {
             if (field == null) return;
+
+            // Typing cancels both. Nothing this sheet does may outlive the moment
+            // the player starts entering a value: a select-all asserted over typing
+            // eats every character but the last, because the field is fully
+            // selected again before the next key arrives.
+            if ((selecting > 0 || waiting > 0) && held != null && field.text != held)
+            {
+                selecting = 0;
+                waiting = 0;
+                held = null;
+            }
 
             if (waiting > 0)
             {
@@ -90,6 +208,12 @@ namespace SpecialEffectsMod
             selecting--;
             field.selectionAnchorPosition = 0;
             field.selectionFocusPosition = field.text.Length;
+
+            // Those two setters move the field's caret and anchor and nothing else:
+            // they do not mark the caret graphic dirty, so the highlight that shows
+            // a selection was never rebuilt and the field looked untouched while
+            // holding a perfectly good selection. This is what redraws it.
+            field.ForceLabelUpdate();
         }
     }
 }

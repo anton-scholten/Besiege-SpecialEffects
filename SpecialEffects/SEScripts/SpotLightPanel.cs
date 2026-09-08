@@ -14,6 +14,9 @@ namespace SpecialEffectsMod
         private const int LightDirectional = 1;
         private const int LightPoint = 2;
 
+        // Every row of it fits, so nothing is kept back for a scrollbar.
+        protected override bool Scrolls { get { return false; } }
+
         protected override Component Serves(BlockMapper mapper)
         {
             return mapper.Block.GetComponent<SpotLightBehaviour>();
@@ -59,7 +62,7 @@ namespace SpecialEffectsMod
             Field(ref y, "SequenceKey");
             Bar(ref y, "PatternSpeedKey");
             Switches(ref y, "PatternAffectsBrightnessKey", "PatternAffectsConeAnglesKey",
-                "PatternAffectsColorKey");
+                "PatternAffectsColorKey", "PatternLoopKey");
             EndSection();
 
             // A point light throws no beam, so the whole section goes with it.

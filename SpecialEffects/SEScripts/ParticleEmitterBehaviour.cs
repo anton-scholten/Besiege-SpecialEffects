@@ -127,7 +127,11 @@ namespace SpecialEffectsMod
             // the startup work below runs, even with the collider switched off:
             // that work happens in Update, and a physics tick lands first.
             // SafeAwake is early enough to beat it.
-            if (SimPhysics) Rigidbody.detectCollisions = false;
+            // Collisions are not switched off here, and must not be: Besiege builds
+            // a machine's joints at the start of a run by having each block detect
+            // what it is resting on, and a block that is not detecting collisions
+            // then is a block nothing can be jointed to. See TextBlockBehaviour,
+            // which is the one block that wants that trade.
 
             Skins.Hide(BlockBehaviour);
             CreateParticleSystem();

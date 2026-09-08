@@ -113,7 +113,7 @@ namespace SpecialEffectsMod
         {
             bool restart;
             float blend;
-            if (!strobe.Step(walking, Interval.Value * 100f / scale, out restart, out blend))
+            if (!strobe.Step(walking, Interval.Value * 100f / scale, true, out restart, out blend))
                 return false;
             if (Blinking) return true;
 

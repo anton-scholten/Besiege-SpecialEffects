@@ -73,14 +73,16 @@ and a speed, and sweeps between them. Swaps, not adds — the fixed value does
 nothing while Auto is on. In the panel the switch sits between the name and the
 control, and flipping it exchanges the one for the other in place.
 
-**Strobe** blinks the lamp to a pattern you type. `-` is a gap; `1`–`9` and
+**Strobe** blinks the lamp to a pattern you type. `-` is a gap; `0`–`9` and
 `a`–`z` are both a scale from the bottom of the range to the top — brightness up
 to `9`, cone angle up to 180°, hue around the wheel — and any other character
 holds whatever is already set. Twenty-six letters make a finer sweep than nine
 digits, so `abcdefg` swells where `123` jumps. **Interval** is the time per
-character, and the three toggles at the bottom pick which of brightness, cone
-angle and colour the pattern may drive; anything not ticked keeps what its own
-slider says.
+character, and the first three toggles at the bottom pick which of brightness,
+cone angle and colour the pattern may drive; anything not ticked keeps what its
+own slider says. **Loop** is the fourth: on, the sequence runs round and round;
+off, it plays once each time the lamp comes on and holds on its last character
+until the lamp goes off and on again.
 
 **Shafts** makes the beam itself visible in the air, shadowed by whatever stands
 in it.
@@ -113,11 +115,11 @@ every frame. One looks superb, a dozen will not run.
 
 ![Coloured light trails from a machine flying past](Previous_stuff/Pics/Medusa3.jpg)
 
-A coloured, translucent pane — or a sphere, a poly sphere, or a torus.
+A coloured, translucent pane — or a sphere, a poly sphere, a torus, or a box.
 
 | Setting | What it does |
 | --- | --- |
-| Pane / Sphere / Poly Sphere / Torus | Which mesh |
+| Pane / Sphere / Poly Sphere / Torus / Box | Which mesh. The collider follows it, so every shape is as solid as it looks |
 | Alpha Blend / Additive / Overlay | Which shader. Additive glows |
 | Activate | Key that switches it. Default `L` |
 | Toggle | Off: hold the key. On: press once on, press again off |
@@ -132,7 +134,7 @@ character does depends on the two switches beside it:
 
 - With **neither Opacity nor Color** ticked it simply blinks the pane: `-` hides
   it, anything else shows it, and **Start shown** swaps the two.
-- With either ticked, `-` is a gap and `1`–`9` or `a`–`z` set a hue and a
+- With either ticked, `-` is a gap and `0`–`9` or `a`–`z` set a hue and a
   solidity — the bottom of the scale nearly clear, the top as solid as the
   **Opacity** slider says. Any other character holds what is already set.
 

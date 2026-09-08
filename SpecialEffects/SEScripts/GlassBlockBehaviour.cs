@@ -54,7 +54,11 @@ namespace SpecialEffectsMod
             // the startup work below runs, even with the collider switched off:
             // that work happens in Update, and a physics tick lands first.
             // SafeAwake is early enough to beat it.
-            if (SimPhysics) Rigidbody.detectCollisions = false;
+            // Collisions are not switched off here, and must not be: Besiege builds
+            // a machine's joints at the start of a run by having each block detect
+            // what it is resting on, and a block that is not detecting collisions
+            // then is a block nothing can be jointed to. See TextBlockBehaviour,
+            // which is the one block that wants that trade.
 
             Skins.Hide(BlockBehaviour);
             shaderDict.Add("Alpha Blend", GameMaterials.Shaders.Particles.AlphaBlended);
@@ -62,10 +66,12 @@ namespace SpecialEffectsMod
             shaderDict.Add("Overlay", GameMaterials.Shaders.Blocks.Pin);
             shaderMenu = AddMenu("PartShaderMenuKey", 0, shaderDict.Keys.ToList(), false);
 
+            // Order is saved as an index, so new shapes go on the end.
             meshDict.Add("Pane", ModResource.GetMesh("Glass_mesh"));
             meshDict.Add("Sphere", ModResource.GetMesh("GlassBall_mesh"));
             meshDict.Add("Poly Sphere", ModResource.GetMesh("GlassICO_mesh"));
             meshDict.Add("Torus", ModResource.GetMesh("GlassTorus_mesh"));
+            meshDict.Add("Box", ModResource.GetMesh("GlassCube_mesh"));
             shapeMenu = AddMenu("ShapeKey", 0, meshDict.Keys.ToList(), false);
 
             activate = new KeyReader(AddKey("Activate", "Activate", KeyCode.L));
@@ -78,12 +84,33 @@ namespace SpecialEffectsMod
             pattern = Pattern.Add(this, ReadSequenceColor);
 
             shapeMenu.ValueChanged += ShapeChanged;
+            ApplyShape();
         }
 
         private void ShapeChanged(int value)
         {
-            VisualController.MeshFilter.mesh = meshDict[shapeMenu.Selection];
+            ApplyShape();
         }
+
+        // The block ships with a collider sized for the Pane, which is a tenth of a
+        // unit thick. A sphere or a box fills the whole unit, so a block set to one
+        // of those had most of itself outside anything solid. The collider takes the
+        // mesh's own bounds instead, so every shape is as solid as it looks.
+        private void ApplyShape()
+        {
+            Mesh mesh = meshDict[shapeMenu.Selection];
+            VisualController.MeshFilter.mesh = mesh;
+
+            BoxCollider box = GetComponentInChildren<BoxCollider>();
+            if (box == null || mesh == null) return;
+            box.center = new Vector3(0f, 0f, 0.5f);
+            box.size = mesh.bounds.size * ColliderFit;
+        }
+
+        // Short of the mesh, so a neighbour does not read as intersecting. It does
+        // not have to reach the adding points: the Test Cube joints on every face
+        // with a 0.8 collider and its points a tenth of a unit clear of it.
+        private const float ColliderFit = 0.8f;
 
         // Shown in the build menu as it will run, pattern and all, so a sequence
         // can be judged without starting a run. The sliders are re-read every frame
@@ -150,11 +177,17 @@ namespace SpecialEffectsMod
             }
 
             // A collider-less pane is meant to be decoration, so it stops hanging
-            // weight off the machine as well.
+            // weight off the machine as well. The else is not optional: SafeAwake
+            // switches collisions off for every block, so a pane that is meant to
+            // collide has to be told to again.
             if (disableCollider.IsActive)
             {
                 Rigidbody.detectCollisions = false;
                 Rigidbody.mass = Decor.Mass;
+            }
+            else
+            {
+                Rigidbody.detectCollisions = true;
             }
         }
 
