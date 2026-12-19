@@ -1,8 +1,8 @@
 # Besiege Special Effects
 
-<img src="SpecialEffects/Resources/SpecialEffects.png" alt="thumbnail" width="200" align="right">
+<img src="SpecialEffects/Resources/SpecialEffects.png" alt="Besiege Special Effects mod logo" width="200" align="right">
 
-Lights, glass, particles and text, in
+Lights, glass, particles and text, a mod for
 [Besiege](https://store.steampowered.com/app/346010/Besiege/).
 
 Four blocks that add nothing to how a machine works and everything to how it
