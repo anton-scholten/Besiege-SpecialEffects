@@ -10,6 +10,8 @@ looks: a real light you can drive from a key — with a beam you can see through
 the air — coloured glass, a particle emitter with most of Unity's particle system
 behind it, and a block that writes text in the world.
 
+**[Subscribe on the Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=1511715404)**
+
 <br clear="right">
 
 ## Install
